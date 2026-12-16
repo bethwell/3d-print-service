@@ -119,7 +119,7 @@ Changes only affect new quotes. Existing orders keep the estimate and final pric
 
 ## 4.4 Wording of WhatsApp messages
 
-The messages are in `waMessage()` in `admin.html`. Business name, MoMo details and site address come from `config.js` (section 5.3).
+The messages are in `waMessage()` in `admin.html`. Business name, payment details and site address come from `config.js` (section 5.3).
 
 # 5. Order page (`test.html`, later `index.html`) and tracking page
 
@@ -127,17 +127,17 @@ The messages are in `waMessage()` in `admin.html`. Business name, MoMo details a
 
 1. On opening, it loads `pricing`, the materials, colours and delivery areas that are switched on. If that fails it shows "we couldn't load our prices" instead of wrong prices.
 2. The customer picks a file (STL/OBJ, up to 50 MB). It is measured in the browser: size, volume, triangle count. View buttons: 3D, Front, Side, Top.
-3. **Checks:** if the longest side is under 8 mm it asks "was it drawn in inches?" and can scale ×25.4. If the model can't fit the largest printable size from Settings (turned any way) it warns but still lets them order. Both are added to the order's notes.
+3. **Checks:** if the longest side is under 8 mm it asks "was it drawn in inches?" and can scale ×25.4. If the model can't fit the largest printable size from Settings (turned any way) it tells the customer it will be split into parts, printed separately and joined into one piece after printing, and still lets them order. Both are added to the order's notes.
 4. **Estimate:** plastic used = volume × density × (30% + 70% × infill) × quantity. Price = grams × price per gram + hours × machine rate + base fee, topped up to the minimum order, plus delivery. Hours = grams ÷ print speed.
 5. **Request final quote:** uploads the file to `stl-uploads/incoming/…`, then calls `place_order`. The customer sees the order number, their tracking link (Copy / Open) and the MoMo instructions. The link is also remembered in that browser so `track.html` can offer "Open my last order".
 
 ## 5.2 Tracking page (`track.html?o=ORDER&t=TOKEN`)
 
-Shows the steps Received → Quoted → Paid → Printing → Ready → Done (or Cancelled), the estimate or final price, and — when Quoted — the MoMo payment instructions. A wrong or partial link shows "Order not found".
+Shows the steps Received → Quoted → Paid → Printing → Ready → Done (or Cancelled), the estimate or final price, and — when Quoted — the final price, plus how to pay if `PAY_INFO` is set (otherwise it says payment details are sent with the quote). A wrong or partial link shows "Order not found".
 
 ## 5.3 `config.js`
 
-`BRAND`, `MOMO`, `WHATSAPP` (shop number as 2567XXXXXXXX; empty hides the WhatsApp buttons), `SITE_URL`, `KEEP_FILES_DAYS`, and the Supabase address and publishable key. Change them here once and every page uses them.
+`BRAND` (now "Maker Kraft"), `PAY_INFO` (how to pay, e.g. a MoMo number and registered name; **empty for now** — while it's empty no page shows payment details and the WhatsApp quote message says "reply to confirm and we'll send you how to pay"), `WHATSAPP` (shop number, digits only with 256: `256755051101`; empty hides the WhatsApp buttons), `SITE_URL`, `KEEP_FILES_DAYS`, and the Supabase address and publishable key. Change them here once and every page uses them.
 
 # 6. Secrets
 
@@ -161,3 +161,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 | 16 Dec 2026 | Price settings: tables `pricing`, `materials`, `colours`, `delivery_areas` with security rules, filled with the sample page's placeholder prices. New **Settings** tab in `admin.html` to edit them. |
 | 16 Dec 2026 | Settings: material price box relabelled "Price per gram (UGX)". |
 | 16 Dec 2026 | Connected order page `test.html` (reads Settings, inches and too-big checks, view buttons, uploads and places real orders, shows tracking link). Tracking page `track.html`. Shared `config.js`, now also used by `admin.html`. Tested end to end with order PP-1001 (a test order). |
+| 16 Dec 2026 | Business name Maker Kraft and shop WhatsApp 256755051101 in `config.js`. Payment details removed from all pages until a payment processor is chosen (`PAY_INFO` empty). Too-big models now say they'll be split, printed in parts and joined after printing. |

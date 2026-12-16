@@ -4,7 +4,7 @@ Goal: automate the order flow with a lean, near-zero-cost platform.
 Last updated: 16 Dec 2026
 
 ## Decisions made
-- Payment: manual — we confirm the price, customer pays by MoMo / Airtel Money (online payment later)
+- Payment: manual — we confirm the price, then the customer pays. Payment method on hold while the owner chooses a payment processor (16 Dec)
 - Pricing: instant estimate on the site, owner approves before printing
 - Customers: no accounts — checkout with phone/email, tracking link per order
 - Notifications: new-order alert to owner, automatic customer status updates, admin dashboard
@@ -42,7 +42,9 @@ Last updated: 16 Dec 2026
 - [x] Admin login created and added to the admins list (16 Dec 2026)
 - [ ] Turn off public sign-ups (Supabase > Authentication > Sign In / Providers)
 - [ ] Real prices, colours in stock and delivery areas/fees — enter them yourself in admin.html > Settings once signed in
-- [ ] Business name, MoMo number + registered name, shop WhatsApp number, order-alert email (all go in config.js)
+- [x] Business name: Maker Kraft · shop WhatsApp: +256 755 051101 (in config.js, 16 Dec)
+- [ ] Payment: owner is choosing a payment processor. Until then no payment details are shown (PAY_INFO empty in config.js)
+- [ ] Order-alert email address
 - [ ] Domain name (if any)
 
 ## Ideas noted from Pixel Print (pixelacademyafrica.com, 16 Dec 2026)

@@ -185,7 +185,7 @@
         </div>
         <div class="warn" id="warnInches"><div><b>This model is very small</b> (<span id="wiSize"></span> mm). Was it drawn in inches? <br><button class="btn ghost" type="button" id="useInches">Yes — it's in inches (×25.4)</button></div></div>
         <div class="warn" id="warnInchesOn"><div>Scaled from inches (×25.4). <button class="linkbtn" type="button" id="undoInches">Undo</button></div></div>
-        <div class="warn bad" id="warnBig"><div><b>Bigger than our largest printer</b> (<span id="wbMax"></span> mm). You can still send it — we may print it in parts and will tell you the price.</div></div>
+        <div class="warn bad" id="warnBig"><div><b>This model is bigger than our largest printer</b> (<span id="wbMax"></span> mm). That's fine — we'll split it into parts, print each part separately, then join them together into one piece after printing. We'll confirm the final price after checking the model.</div></div>
       </section>
 
       <section class="card">
@@ -255,7 +255,7 @@
         <div class="err" id="placeErr"></div>
         <div class="how">
           <div><b>1. We review</b>Within a few hours</div>
-          <div><b>2. You pay</b>MoMo / Airtel Money</div>
+          <div><b>2. You confirm</b>Then pay to start</div>
           <div><b>3. We print</b>Pickup or delivery</div>
         </div>
       </section>
@@ -272,7 +272,7 @@
     <ol class="track">
       <li class="done">Received</li><li>Quoted</li><li>Paid</li><li>Printing</li><li>Ready</li>
     </ol>
-    <div class="note"><b>Next:</b> once you get your quote, pay by MoMo to <b id="cMomo"></b> using <b id="cRef"></b> as the reference. Don't pay before you get the final price.</div>
+    <div class="note" id="cNext"></div>
     <p class="hint" id="cKeep" style="margin-top:10px"></p>
     <button class="btn ghost" id="again" style="margin-top:16px">Start another order</button>
   </section>
@@ -531,7 +531,7 @@ $('place').onclick = async () => {
     $('place').textContent = 'Sending your order…';
     const notes = [$('notes').value.trim(),
                    state.scale !== 1 ? '[Customer says the model is in inches — scaled ×25.4 for the estimate]' : '',
-                   $('warnBig').classList.contains('show') ? '[Bigger than the largest printer]' : '',
+                   $('warnBig').classList.contains('show') ? '[Bigger than the largest printer — to be split into parts and joined after printing]' : '',
                    !state.color ? '[No colour in stock was available to choose]' : ''].filter(Boolean).join('\n');
     const { data, error } = await sb.rpc('place_order', {
       p_name: $('name').value.trim(), p_phone: $('phone').value.trim(), p_email: $('email').value.trim(),
@@ -554,7 +554,10 @@ $('place').onclick = async () => {
 };
 function showConfirmation(id, token){
   const link = `${SITE.SITE_URL}/track.html?o=${encodeURIComponent(id)}&t=${token}`;
-  $('orderId').textContent = id; $('cRef').textContent = id; $('cMomo').textContent = SITE.MOMO;
+  $('orderId').textContent = id;
+  $('cNext').innerHTML = SITE.PAY_INFO
+    ? `<b>Next:</b> once you get your quote, pay to <b>${esc(SITE.PAY_INFO)}</b> using <b>${esc(id)}</b> as the reference. Don't pay before you get the final price.`
+    : `<b>Next:</b> once we've checked your model we'll send you the final price and how to pay. Please don't pay anything before you get the final price.`;
   $('cContact').textContent = $('phone').value.trim() || $('email').value.trim();
   $('trackLink').value = link; $('openTrack').href = link;
   $('cKeep').textContent = `For your privacy, your model file is deleted ${SITE.KEEP_FILES_DAYS} days after your order is delivered.`;

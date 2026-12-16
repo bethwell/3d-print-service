@@ -80,7 +80,7 @@ const sb = supabase.createClient(SITE.SUPABASE_URL, SITE.SUPABASE_KEY);
 
 const STEPS = [
   {id:'received', label:'Received', text:"We've got your model and are checking it. We'll send you the final price soon."},
-  {id:'quoted',   label:'Quoted',   text:'Your final price is ready. Pay by MoMo to start printing.'},
+  {id:'quoted',   label:'Quoted',   text:'Your final price is ready. We start printing once payment is received.'},
   {id:'paid',     label:'Paid',     text:"Payment received — thank you! Your order is in the print queue."},
   {id:'printing', label:'Printing', text:'Your order is on the printer now.'},
   {id:'ready',    label:'Ready',    text:'Your order is ready.'},
@@ -114,7 +114,7 @@ async function show(){
     <p class="big">${cancelled ? 'Cancelled' : esc(step.label)}</p>
     ${cancelled ? '' : `<ol class="track">${STEPS.map((s,i)=>`<li class="${i<=at?'done':''} ${i===at?'now':''}">${s.label}</li>`).join('')}</ol>`}
     <div class="note ${cancelled?'bad':''}">${esc(msg)}</div>
-    ${o.status==='quoted' ? `<div class="note pay"><b>Final price: ${money(o.final_price)}</b><br>Pay by MoMo to <b>${esc(SITE.MOMO)}</b> using <b>${esc(o.id)}</b> as the reference.</div>` : ''}
+    ${o.status==='quoted' ? `<div class="note pay"><b>Final price: ${money(o.final_price)}</b><br>${SITE.PAY_INFO ? `Pay to <b>${esc(SITE.PAY_INFO)}</b> using <b>${esc(o.id)}</b> as the reference.` : `We've sent you payment details on WhatsApp or email. Contact us if you didn't get them.`}</div>` : ''}
     <dl>
       <dt>Ordered</dt><dd>${when(o.created_at)}</dd>
       <dt>Print</dt><dd>${esc(o.material)} · ${esc(o.colour)} · ${esc(o.qty)} ${o.qty==1?'piece':'pieces'}</dd>

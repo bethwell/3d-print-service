@@ -194,7 +194,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ---------- Settings: shared ones are in config.js ---------- */
-const { SUPABASE_URL, SUPABASE_KEY, SITE_URL, BRAND, MOMO } = window.SITE;
+const { SUPABASE_URL, SUPABASE_KEY, SITE_URL, BRAND, PAY_INFO } = window.SITE;
 
 const STATUSES = [
   {id:'received',  label:'Received'},
@@ -233,7 +233,9 @@ function waMessage(o){
   const first = (o.name||'').split(' ')[0];
   const link = trackLink(o);
   switch (o.status){
-    case 'quoted':   return `Hi ${first}, your 3D print order ${o.id} is ${money(o.final_price)}. Please pay by MoMo to ${MOMO} using ${o.id} as the reference. Track your order: ${link}`;
+    case 'quoted':   return PAY_INFO
+                       ? `Hi ${first}, your 3D print order ${o.id} is ${money(o.final_price)}. Please pay to ${PAY_INFO} using ${o.id} as the reference. Track your order: ${link}`
+                       : `Hi ${first}, your 3D print order ${o.id} is ${money(o.final_price)}. Reply here to confirm and we'll send you how to pay. Track your order: ${link}`;
     case 'paid':     return `Hi ${first}, we've received your payment for order ${o.id}. It's in the print queue now. Track it here: ${link}`;
     case 'printing': return `Hi ${first}, your order ${o.id} is printing now. Track it here: ${link}`;
     case 'ready':    return o.delivery && o.delivery !== 'Pickup'
