@@ -23,7 +23,7 @@ Last updated: 16 Dec 2026
 | 5 | GitHub repo + Supabase project | Done | Created 16 Dec 2026. Repo: bethwell/3d-print-service |
 | 6 | Database: orders table, status values, tracking function, security rules | Done | 16 Dec. See supabase/migrations and the maintainer guide. Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes | Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes |
 | 7 | STL upload to Supabase Storage (50 MB cap) + 30-day clean-up | Half done | Private bucket stl-uploads + upload rules done; clean-up still to do |
-| 8 | Admin page (admin.html): owner sign-in, order list, status dropdown, final price, WhatsApp button per order | Done | 16 Dec. Needs the owner's admin account before first use |
+| 8 | Admin page (admin.html): owner sign-in, order list, status dropdown, final price, WhatsApp button per order | Done | 16 Dec. Owner's admin account set up |
 | 9 | Edge function: new-order email to owner + status emails to customer (Brevo) | To do | Quoted email includes MoMo payment details |
 | 10 | Customer tracking page (track.html) | To do | |
 | 8b | Price settings in admin (materials, colours in stock, delivery areas, base fee, min order, machine rate, max print size) | Done | 16 Dec. Idea from Pixel Print. Filled with placeholder prices — owner to enter real ones |
@@ -39,7 +39,8 @@ Last updated: 16 Dec 2026
 | 14 | Launch | To do | |
 
 ## Needed from owner
-- [ ] Create admin login in Supabase (Authentication > Users > Add user, auto-confirm) and send the email address so it can be added to the admins list; turn off public sign-ups
+- [x] Admin login created and added to the admins list (16 Dec 2026)
+- [ ] Turn off public sign-ups (Supabase > Authentication > Sign In / Providers)
 - [ ] Real prices, colours in stock and delivery areas/fees — enter them yourself in admin.html > Settings once signed in
 - [ ] Business name, MoMo number + registered name, order-alert email
 - [ ] Domain name (if any)
