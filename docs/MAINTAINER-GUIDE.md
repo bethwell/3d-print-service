@@ -14,7 +14,7 @@ This guide is for anyone looking after the 3D print service order site, even if 
 | Code (single source of truth) | GitHub `bethwell/3d-print-service`, branch `main` |
 | Database, file storage, admin logins | Supabase project **3D Print Service** (ref `enriaczxbxqggnwepwuj`, org "Mini makers Uganda", region London) |
 | Progress and decisions | `docs/PROGRESS.md` (copy in Drive › `other projects\3D Print Service`) |
-| Live site | Not live yet. Will be GitHub Pages: `https://bethwell.github.io/3d-print-service` until a domain is added |
+| Live site | GitHub Pages: https://bethwell.github.io/3d-print-service (admin: `/admin.html`) until a domain is added. Every push to `main` goes live in about 1–2 minutes |
 
 # 2. How it works (big picture)
 
@@ -29,8 +29,8 @@ Customers never have accounts and can't read the orders table directly.
 
 | Page | File | Status |
 |---|---|---|
-| Order & quote page | `index.html` | Sample only (placeholder prices, not connected yet) |
-| Admin dashboard | `admin.html` | Working |
+| Order & quote page | `index.html` | Live but sample only (placeholder prices, not connected yet) |
+| Admin dashboard | `admin.html` | Live and working |
 | Tracking page | `track.html` | To do |
 | Test page for new features | `test.html` | To do |
 
@@ -116,3 +116,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 |---|---|
 | 16 Dec 2026 | Repo and Supabase project created. Customer page sample added as `index.html`. |
 | 16 Dec 2026 | Database: `orders`, `admins`, `place_order`, `track_order`, `private.is_admin`, `stl-uploads` bucket and security rules. Admin dashboard `admin.html`. This guide started. |
+| 16 Dec 2026 | GitHub Pages switched on (Settings › Pages › Deploy from branch `main`, folder `/ (root)`). |

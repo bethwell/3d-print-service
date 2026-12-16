@@ -28,7 +28,7 @@ Last updated: 16 Dec 2026
 | 10 | Customer tracking page (track.html) | To do | |
 | 11 | Connect customer page to Supabase (test.html first) | To do | |
 | 11b | Daily keep-alive GitHub Action | To do | Stops the free project pausing in quiet weeks |
-| 12 | GitHub Pages + domain | To do | |
+| 12 | GitHub Pages + domain | Half done | Pages on 16 Dec: https://bethwell.github.io/3d-print-service. Domain still to do |
 | 12b | Test end-to-end with a real order | To do | |
 | 13 | Tune estimate formula against slicer results | To do | Compare 5–10 real jobs |
 | 14 | Launch | To do | |
