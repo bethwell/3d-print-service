@@ -111,7 +111,7 @@ To remove an admin: `delete from public.admins where user_id = (select id from a
 Switch between **Orders** and **Settings** at the top of the admin page.
 
 - **General prices:** base fee per order, minimum order, machine time per hour, print speed (grams per hour) and the largest printable size. Press **Save prices**.
-- **Materials & colours:** edit description, density and price per gram, then **Save** on that material. Untick **On sale** to hide a material from customers. Click a colour to mark it out of stock (shown crossed out) and again to bring it back. **×** deletes a colour; **Delete** removes a material and its colours. Add new ones with **+ Add material** and the **New colour** box.
+- **Materials & colours:** edit description, density and **Price per gram (UGX)**, then **Save** on that material. Untick **On sale** to hide a material from customers. Click a colour to mark it out of stock (shown crossed out) and again to bring it back. **×** deletes a colour; **Delete** removes a material and its colours. Add new ones with **+ Add material** and the **New colour** box.
 - **Delivery options:** one row per area with its fee. Untick **On** to hide one for a while.
 
 Changes only affect new quotes. Existing orders keep the estimate and final price they already have.
@@ -140,3 +140,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 | 16 Dec 2026 | Database: `orders`, `admins`, `place_order`, `track_order`, `private.is_admin`, `stl-uploads` bucket and security rules. Admin dashboard `admin.html`. This guide started. |
 | 16 Dec 2026 | GitHub Pages switched on (Settings › Pages › Deploy from branch `main`, folder `/ (root)`). |
 | 16 Dec 2026 | Price settings: tables `pricing`, `materials`, `colours`, `delivery_areas` with security rules, filled with the sample page's placeholder prices. New **Settings** tab in `admin.html` to edit them. |
+| 16 Dec 2026 | Settings: material price box relabelled "Price per gram (UGX)". |
