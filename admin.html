@@ -70,10 +70,36 @@
   .empty{text-align:center;color:var(--muted);padding:48px 16px}
   .money{font-variant-numeric:tabular-nums}
   a{color:var(--accent)}
+  .views{display:flex;gap:4px;margin-left:8px}
+  .sblock{margin-bottom:14px} .sblock h3{margin:0 0 10px;font-size:17px}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px}
+  .mrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .mrow.off{opacity:.6}
+  .mhead{display:grid;grid-template-columns:90px 1.6fr .8fr .9fr auto auto auto;gap:8px;align-items:end}
+  .mhead .mid{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:16px;align-self:center}
+  .check{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;margin:0;color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 4px;font-size:13px;background:var(--surface);cursor:pointer}
+  .chip .dot{width:18px;height:18px;border-radius:50%;border:1px solid var(--line)}
+  .chip.out{opacity:.45;text-decoration:line-through}
+  .chip .x{border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px;line-height:1;padding:0 2px}
+  .addc{display:inline-flex;gap:4px;align-items:center}
+  .addc input[type=text]{width:110px;padding:5px 9px;font-size:13px}
+  .addc input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .btn.danger{background:none;color:var(--bad);padding:9px 6px}
+  .drow{display:grid;grid-template-columns:1.4fr .8fr 1.4fr auto auto auto;gap:8px;align-items:center;margin-bottom:8px}
+  .drow.add{grid-template-columns:1.4fr .8fr 1.4fr auto;margin-top:6px}
+  .addbox{margin-top:6px} .addbox summary{cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0}
+  @media (max-width:720px){
+    .mhead{grid-template-columns:1fr 1fr} .mhead .mid{grid-column:1/-1}
+    .drow,.drow.add{grid-template-columns:1fr 1fr}
+  }
   @media (max-width:640px){
     #who{display:none!important}
     .brand{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
-    .bar .spacer{display:none} .bar #signout{margin-left:auto}
+    .bar .spacer{display:none} .bar #signout{margin-left:auto} .views{margin-left:0} .views .tab{padding:5px 9px}
+    #brandName{display:none}
     .tools .spacer{display:none} #search{max-width:none;flex:1;min-width:0}
   }
 </style>
@@ -82,6 +108,10 @@
 <header>
   <div class="bar">
     <div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><span id="brandName">Orders</span></div>
+    <nav class="views" id="views" hidden>
+      <button type="button" class="tab" data-view="orders" aria-pressed="true">Orders</button>
+      <button type="button" class="tab" data-view="settings" aria-pressed="false">Settings</button>
+    </nav>
     <div class="spacer"></div>
     <span class="hint" id="who" hidden></span>
     <button class="btn ghost" id="signout" hidden>Sign out</button>
@@ -110,6 +140,53 @@
       <button class="btn ghost" id="refresh" title="Reload orders">↻ Refresh</button>
     </div>
     <div id="list"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" hidden>
+    <p class="hint" style="margin:0 0 14px">These feed the instant estimate on the order page. Changes only affect new quotes — existing orders keep their prices.</p>
+
+    <div class="card sblock">
+      <h3>General prices</h3>
+      <div class="sgrid" id="pricingForm">
+        <div><label>Base fee per order (UGX)</label><input class="field money" data-p="base_fee" inputmode="numeric"></div>
+        <div><label>Minimum order (UGX)</label><input class="field money" data-p="min_order" inputmode="numeric"></div>
+        <div><label>Machine time per hour (UGX)</label><input class="field money" data-p="machine_per_hour" inputmode="numeric"><div class="hint">0 = don't charge for time</div></div>
+        <div><label>Print speed (grams per hour)</label><input class="field" data-p="grams_per_hour" inputmode="decimal"><div class="hint">Used to estimate print time</div></div>
+        <div><label>Largest printable size, mm (X × Y × Z)</label>
+          <div style="display:flex;gap:6px"><input class="field" data-p="max_x_mm" inputmode="numeric"><input class="field" data-p="max_y_mm" inputmode="numeric"><input class="field" data-p="max_z_mm" inputmode="numeric"></div>
+          <div class="hint">Models bigger than this get a warning</div></div>
+      </div>
+      <div class="actions"><button class="btn" id="savePricing">Save prices</button><span class="saved" id="pricingMsg"></span></div>
+    </div>
+
+    <div class="card sblock">
+      <h3>Materials &amp; colours</h3>
+      <p class="hint" style="margin:-4px 0 10px">Untick <b>On sale</b> to hide a material. Click a colour to mark it out of stock (it's hidden from customers but stays on past orders).</p>
+      <div id="materialsList"></div>
+      <details class="addbox"><summary>+ Add material</summary>
+        <div class="sgrid">
+          <div><label>Name</label><input class="field" id="nmId" placeholder="e.g. ASA" maxlength="30"></div>
+          <div><label>Short description</label><input class="field" id="nmDesc" placeholder="e.g. UV-resistant, outdoor" maxlength="60"></div>
+          <div><label>Density (g/cm³)</label><input class="field" id="nmDensity" inputmode="decimal" placeholder="1.07"></div>
+          <div><label>Price per gram (UGX)</label><input class="field" id="nmPrice" inputmode="numeric" placeholder="300"></div>
+        </div>
+        <div class="actions"><button class="btn" id="addMaterial">Add material</button><span class="saved" id="nmMsg"></span></div>
+      </details>
+    </div>
+
+    <div class="card sblock">
+      <h3>Delivery options</h3>
+      <p class="hint" style="margin:-4px 0 10px">Keep "Pickup" at 0. Add one row per area you deliver to, with its boda fee.</p>
+      <div id="deliveryList"></div>
+      <div class="drow add">
+        <input class="field" id="ndName" placeholder="Area, e.g. Ntinda" maxlength="60">
+        <input class="field money" id="ndFee" placeholder="Fee (UGX)" inputmode="numeric">
+        <input class="field" id="ndNote" placeholder="Note, e.g. Same day" maxlength="80">
+        <button class="btn" id="addDelivery">Add</button>
+      </div>
+      <span class="saved" id="ndMsg"></span>
+    </div>
   </section>
 </main>
 
@@ -182,11 +259,12 @@ async function start(){
     return showSignIn('This account is not set up as an admin.');
   }
   $('who').textContent = session.user.email; $('who').hidden = false; $('signout').hidden = false;
-  $('signin').hidden = true; $('dash').hidden = false;
+  $('signin').hidden = true; $('views').hidden = false;
+  $('dash').hidden = view !== 'orders'; $('settings').hidden = view !== 'settings';
   load();
 }
 function showSignIn(msg){
-  $('dash').hidden = true; $('who').hidden = true; $('signout').hidden = true;
+  $('dash').hidden = true; $('settings').hidden = true; $('views').hidden = true; $('who').hidden = true; $('signout').hidden = true;
   $('signin').hidden = false; $('signinErr').textContent = msg || '';
 }
 $('signinForm').onsubmit = async e => {
@@ -313,6 +391,157 @@ function wire(o){
     location.href = data.signedUrl;
   };
 }
+/* ---------- Views (Orders / Settings) ---------- */
+let view = 'orders';
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+  view = b.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('dash').hidden = view !== 'orders'; $('settings').hidden = view !== 'settings';
+  if (view === 'settings') loadSettings();
+});
+
+/* ---------- Settings ---------- */
+const num = v => { const n = Number(String(v).replace(/[^\d.]/g,'')); return Number.isFinite(n) ? n : null; };
+const flash = (el, text, bad) => { el.style.color = bad ? 'var(--bad)' : ''; el.textContent = text; if (!bad) setTimeout(()=>{ if (el.textContent===text) el.textContent=''; }, 2500); };
+let S = { pricing:null, materials:[], colours:[], delivery:[] };
+
+async function loadSettings(){
+  const [p, m, c, d] = await Promise.all([
+    sb.from('pricing').select('*').eq('id',1).single(),
+    sb.from('materials').select('*').order('sort').order('id'),
+    sb.from('colours').select('*').order('sort').order('name'),
+    sb.from('delivery_areas').select('*').order('sort').order('name'),
+  ]);
+  const err = [p,m,c,d].find(r => r.error);
+  if (err){ flash($('pricingMsg'), 'Could not load settings: ' + err.error.message, true); return; }
+  S = { pricing:p.data, materials:m.data, colours:c.data, delivery:d.data };
+  document.querySelectorAll('[data-p]').forEach(i => i.value = S.pricing[i.dataset.p] ?? '');
+  renderMaterials(); renderDelivery();
+}
+
+$('savePricing').onclick = async e => {
+  const upd = {};
+  for (const i of document.querySelectorAll('[data-p]')){
+    const v = num(i.value);
+    if (v === null || i.value.trim()===''){ flash($('pricingMsg'), 'Fill in every box with a number.', true); i.focus(); return; }
+    upd[i.dataset.p] = i.dataset.p === 'grams_per_hour' ? v : Math.round(v);
+  }
+  if (upd.grams_per_hour <= 0){ flash($('pricingMsg'), 'Print speed must be more than 0.', true); return; }
+  e.target.disabled = true;
+  const { error } = await sb.from('pricing').update(upd).eq('id',1);
+  e.target.disabled = false;
+  error ? flash($('pricingMsg'), error.message, true) : flash($('pricingMsg'), 'Saved ✓');
+};
+
+function renderMaterials(){
+  $('materialsList').innerHTML = S.materials.map(m => `
+    <div class="mrow ${m.active?'':'off'}" data-m="${esc(m.id)}">
+      <div class="mhead">
+        <div class="mid">${esc(m.id)}</div>
+        <div><label>Description</label><input class="field" data-k="description" value="${esc(m.description)}" maxlength="60"></div>
+        <div><label>Density g/cm³</label><input class="field" data-k="density" value="${esc(m.density)}" inputmode="decimal"></div>
+        <div><label>UGX per gram</label><input class="field money" data-k="price_per_gram" value="${esc(m.price_per_gram)}" inputmode="numeric"></div>
+        <label class="check"><input type="checkbox" data-k="active" ${m.active?'checked':''}> On sale</label>
+        <button class="btn sm" data-save>Save</button>
+        <button class="btn danger sm" data-del title="Delete material">Delete</button>
+      </div>
+      <div class="chips">
+        ${S.colours.filter(c => c.material_id === m.id).map(c => `
+          <span class="chip ${c.active?'':'out'}" data-c="${c.id}" title="${c.active?'In stock — click to mark out of stock':'Out of stock — click to mark in stock'}">
+            <span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}
+            <button class="x" data-cdel="${c.id}" title="Delete colour">×</button>
+          </span>`).join('')}
+        <span class="addc"><input type="color" value="#888888" data-nc-hex><input class="field" type="text" placeholder="New colour" maxlength="30" data-nc-name><button class="btn ghost sm" data-nc-add>Add</button></span>
+      </div>
+      <span class="saved" data-msg></span>
+    </div>`).join('') || '<p class="hint">No materials yet.</p>';
+
+  document.querySelectorAll('.mrow').forEach(row => {
+    const id = row.dataset.m, msg = row.querySelector('[data-msg]'), get = k => row.querySelector(`[data-k="${k}"]`);
+    row.querySelector('[data-save]').onclick = async () => {
+      const density = num(get('density').value), price = num(get('price_per_gram').value);
+      if (!density || price === null){ flash(msg, 'Density and price must be numbers.', true); return; }
+      const { error } = await sb.from('materials').update({ description:get('description').value.trim(), density, price_per_gram:Math.round(price), active:get('active').checked }).eq('id', id);
+      if (error) return flash(msg, error.message, true);
+      Object.assign(S.materials.find(m=>m.id===id), { active:get('active').checked });
+      row.classList.toggle('off', !get('active').checked); flash(msg, 'Saved ✓');
+    };
+    row.querySelector('[data-del]').onclick = async () => {
+      if (!confirm(`Delete ${id} and all its colours? Past orders keep their details. To just hide it, untick "On sale" instead.`)) return;
+      const { error } = await sb.from('materials').delete().eq('id', id);
+      if (error) return flash(msg, error.message, true);
+      loadSettings();
+    };
+    row.querySelectorAll('.chip').forEach(ch => ch.onclick = async ev => {
+      if (ev.target.closest('[data-cdel]')) return;
+      const c = S.colours.find(x => x.id == ch.dataset.c);
+      const { error } = await sb.from('colours').update({ active: !c.active }).eq('id', c.id);
+      if (error) return flash(msg, error.message, true);
+      c.active = !c.active; ch.classList.toggle('out', !c.active);
+      ch.title = c.active ? 'In stock — click to mark out of stock' : 'Out of stock — click to mark in stock';
+    });
+    row.querySelectorAll('[data-cdel]').forEach(b => b.onclick = async () => {
+      const c = S.colours.find(x => x.id == b.dataset.cdel);
+      if (!confirm(`Delete the colour ${c.name} for ${id}? To hide it for now, click the colour instead.`)) return;
+      const { error } = await sb.from('colours').delete().eq('id', c.id);
+      if (error) return flash(msg, error.message, true);
+      loadSettings();
+    });
+    row.querySelector('[data-nc-add]').onclick = async () => {
+      const name = row.querySelector('[data-nc-name]').value.trim(), hex = row.querySelector('[data-nc-hex]').value;
+      if (!name) return flash(msg, 'Type a colour name first.', true);
+      const sort = Math.max(0, ...S.colours.filter(c=>c.material_id===id).map(c=>c.sort)) + 1;
+      const { error } = await sb.from('colours').insert({ material_id:id, name, hex, sort });
+      if (error) return flash(msg, error.code==='23505' ? `${id} already has ${name}.` : error.message, true);
+      loadSettings();
+    };
+  });
+}
+
+$('addMaterial').onclick = async () => {
+  const id = $('nmId').value.trim().toUpperCase(), density = num($('nmDensity').value), price = num($('nmPrice').value);
+  if (!id || !density || price === null) return flash($('nmMsg'), 'Fill in name, density and price.', true);
+  const sort = Math.max(0, ...S.materials.map(m=>m.sort)) + 1;
+  const { error } = await sb.from('materials').insert({ id, description:$('nmDesc').value.trim(), density, price_per_gram:Math.round(price), sort });
+  if (error) return flash($('nmMsg'), error.code==='23505' ? `${id} already exists.` : error.message, true);
+  ['nmId','nmDesc','nmDensity','nmPrice'].forEach(i => $(i).value='');
+  flash($('nmMsg'), 'Added ✓ — now add its colours'); loadSettings();
+};
+
+function renderDelivery(){
+  $('deliveryList').innerHTML = S.delivery.map(d => `
+    <div class="drow" data-d="${d.id}">
+      <input class="field" data-k="name" value="${esc(d.name)}" maxlength="60">
+      <input class="field money" data-k="fee" value="${esc(d.fee)}" inputmode="numeric">
+      <input class="field" data-k="note" value="${esc(d.note)}" maxlength="80" placeholder="Note">
+      <label class="check"><input type="checkbox" data-k="active" ${d.active?'checked':''}> On</label>
+      <button class="btn sm" data-save>Save</button>
+      <button class="btn danger sm" data-del>Delete</button>
+    </div>`).join('');
+  document.querySelectorAll('.drow[data-d]').forEach(row => {
+    const id = row.dataset.d, get = k => row.querySelector(`[data-k="${k}"]`);
+    row.querySelector('[data-save]').onclick = async () => {
+      const fee = num(get('fee').value);
+      if (!get('name').value.trim() || fee === null) return flash($('ndMsg'), 'Each area needs a name and a fee.', true);
+      const { error } = await sb.from('delivery_areas').update({ name:get('name').value.trim(), fee:Math.round(fee), note:get('note').value.trim(), active:get('active').checked }).eq('id', id);
+      error ? flash($('ndMsg'), error.message, true) : flash($('ndMsg'), 'Saved ✓');
+    };
+    row.querySelector('[data-del]').onclick = async () => {
+      if (!confirm(`Delete the delivery option "${get('name').value}"?`)) return;
+      const { error } = await sb.from('delivery_areas').delete().eq('id', id);
+      error ? flash($('ndMsg'), error.message, true) : loadSettings();
+    };
+  });
+}
+$('addDelivery').onclick = async () => {
+  const name = $('ndName').value.trim(), fee = num($('ndFee').value);
+  if (!name || fee === null) return flash($('ndMsg'), 'Type an area name and a fee.', true);
+  const sort = Math.max(0, ...S.delivery.map(d=>d.sort)) + 1;
+  const { error } = await sb.from('delivery_areas').insert({ name, fee:Math.round(fee), note:$('ndNote').value.trim(), sort });
+  if (error) return flash($('ndMsg'), error.code==='23505' ? `${name} is already on the list.` : error.message, true);
+  ['ndName','ndFee','ndNote'].forEach(i => $(i).value=''); flash($('ndMsg'), 'Added ✓'); loadSettings();
+};
+
 $('search').oninput = render;
 $('refresh').onclick = load;
 setInterval(() => { if (!$('dash').hidden && document.visibilityState==='visible' && !document.activeElement.closest('.order')) load(); }, 60000);

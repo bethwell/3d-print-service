@@ -26,7 +26,12 @@ Last updated: 16 Dec 2026
 | 8 | Admin page (admin.html): owner sign-in, order list, status dropdown, final price, WhatsApp button per order | Done | 16 Dec. Needs the owner's admin account before first use |
 | 9 | Edge function: new-order email to owner + status emails to customer (Brevo) | To do | Quoted email includes MoMo payment details |
 | 10 | Customer tracking page (track.html) | To do | |
-| 11 | Connect customer page to Supabase (test.html first) | To do | |
+| 8b | Price settings in admin (materials, colours in stock, delivery areas, base fee, min order, machine rate, max print size) | Done | 16 Dec. Idea from Pixel Print. Filled with placeholder prices — owner to enter real ones |
+| 11 | Connect customer page to Supabase (test.html first): read price settings, upload, place order | To do | |
+| 11c | Several models in one order (cart) | To do | Idea from Pixel Print. Needs an order_items table |
+| 11d | Delivery priced by Kampala area at checkout | To do | Uses delivery_areas from settings |
+| 11e | Model checks on upload: bigger than build volume, drawn in inches (tiny), triangle count; front/top/side view buttons | To do | |
+| 11f | Show the file-deletion date to customers | To do | |
 | 11b | Daily keep-alive GitHub Action | To do | Stops the free project pausing in quiet weeks |
 | 12 | GitHub Pages + domain | Half done | Pages on 16 Dec: https://bethwell.github.io/3d-print-service. Domain still to do |
 | 12b | Test end-to-end with a real order | To do | |
@@ -35,15 +40,16 @@ Last updated: 16 Dec 2026
 
 ## Needed from owner
 - [ ] Create admin login in Supabase (Authentication > Users > Add user, auto-confirm) and send the email address so it can be added to the admins list; turn off public sign-ups
-- [ ] Price per gram per material (PLA, PETG, ABS, TPU…) or roll cost + target margin
-- [ ] Machine-time rate per hour (if charged)
-- [ ] Fixed handling fee and minimum order price
-- [ ] Colours in stock (per material)
-- [ ] Delivery options and fees
+- [ ] Real prices, colours in stock and delivery areas/fees — enter them yourself in admin.html > Settings once signed in
 - [ ] Business name, MoMo number + registered name, order-alert email
 - [ ] Domain name (if any)
 
+## Ideas noted from Pixel Print (pixelacademyafrica.com, 16 Dec 2026)
+- They charge the estimate immediately with no review; our manual price check is a selling point — say so on the page
+- Avoid: sign-up before seeing a price; a base fee per model (charges many-part orders repeatedly); VAT unless registered
+
 ## Later / nice to have
+- Downloadable receipt once an order is Paid
 - Limit how many orders one visitor can place per hour (spam protection)
 - Online mobile-money payment (Flutterwave or Pesapal)
 - Automatic WhatsApp/SMS notifications

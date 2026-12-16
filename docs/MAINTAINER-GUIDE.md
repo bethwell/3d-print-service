@@ -58,6 +58,17 @@ All database changes are saved as SQL files in `supabase/migrations/`, in the or
 
 **`admins`** — the Supabase user IDs allowed into `admin.html`.
 
+**Price settings** (edited in admin.html › Settings; the order page will read them):
+
+| Table | What it holds |
+|---|---|
+| `pricing` | One row: `base_fee` (per order), `min_order`, `machine_per_hour` (0 = don't charge), `grams_per_hour` (print-time estimate), `max_x_mm`/`max_y_mm`/`max_z_mm` (largest printable size, used for warnings). Starts at the K1 Max's 300 × 300 × 300 |
+| `materials` | `id` (e.g. PLA), `description`, `density` (g/cm³), `price_per_gram` (UGX), `active` (on sale), `sort` |
+| `colours` | One row per colour per material: `name`, `hex`, `active` (in stock), `sort` |
+| `delivery_areas` | `name`, `fee` (UGX), `note`, `active`, `sort`. Keep "Pickup" at 0 |
+
+Everyone can read the settings rows that are switched on (the order page needs them); only admins see hidden rows or change anything. The starting values are the placeholders from the sample page.
+
 ## 3.2 Functions
 
 | Function | Who can call it | What it does |
@@ -72,6 +83,7 @@ Supabase's security advisor warns that `place_order` and `track_order` can be ca
 
 - `orders`: only admins can read, update or delete. Nobody inserts directly (only through `place_order`).
 - `admins`: only admins can read it.
+- `pricing`, `materials`, `colours`, `delivery_areas`: anyone can read rows that are switched on; only admins can read hidden rows, add, change or delete.
 - Storage bucket `stl-uploads` (private, 50 MB per file): anyone can upload a new `.stl` / `.obj` into `incoming/`; only admins can download or delete.
 
 # 4. Admin dashboard — `admin.html`
@@ -94,7 +106,17 @@ To remove an admin: `delete from public.admins where user_id = (select id from a
 - **Download** gives a 2-minute download link to the customer's file.
 - The list refreshes itself every minute (not while you are typing in an order).
 
-## 4.3 Settings at the top of the script
+## 4.3 Settings tab (prices, materials, colours, delivery)
+
+Switch between **Orders** and **Settings** at the top of the admin page.
+
+- **General prices:** base fee per order, minimum order, machine time per hour, print speed (grams per hour) and the largest printable size. Press **Save prices**.
+- **Materials & colours:** edit description, density and price per gram, then **Save** on that material. Untick **On sale** to hide a material from customers. Click a colour to mark it out of stock (shown crossed out) and again to bring it back. **×** deletes a colour; **Delete** removes a material and its colours. Add new ones with **+ Add material** and the **New colour** box.
+- **Delivery options:** one row per area with its fee. Untick **On** to hide one for a while.
+
+Changes only affect new quotes. Existing orders keep the estimate and final price they already have.
+
+## 4.4 Settings at the top of the script
 
 `SUPABASE_URL`, `SUPABASE_KEY` (the *publishable* key, safe to be public), `SITE_URL` (used in tracking links — change it when the domain is set up), `BRAND` and `MOMO` (placeholders until the real business name and MoMo details are known). The WhatsApp message wording is in `waMessage()`.
 
@@ -117,3 +139,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 | 16 Dec 2026 | Repo and Supabase project created. Customer page sample added as `index.html`. |
 | 16 Dec 2026 | Database: `orders`, `admins`, `place_order`, `track_order`, `private.is_admin`, `stl-uploads` bucket and security rules. Admin dashboard `admin.html`. This guide started. |
 | 16 Dec 2026 | GitHub Pages switched on (Settings › Pages › Deploy from branch `main`, folder `/ (root)`). |
+| 16 Dec 2026 | Price settings: tables `pricing`, `materials`, `colours`, `delivery_areas` with security rules, filled with the sample page's placeholder prices. New **Settings** tab in `admin.html` to edit them. |
