@@ -312,7 +312,7 @@ async function loadSettings(){
   PRICING = p.data; MATERIALS = m.data; COLOURS = c.data; DELIVERY = d.data;
   state.mat = MATERIALS[0]; state.del = DELIVERY[0];
   tiles($('materials'), MATERIALS.map(x=>({...x, sub:x.description})), 'mat', renderColours);
-  tiles($('delivery'), DELIVERY.map(x=>({...x, id:x.name, sub:(x.fee? money(x.fee) : 'Free') + (x.note ? ' · ' + x.note : '')})), 'del');
+  tiles($('delivery'), DELIVERY.map(x=>({...x, id:x.name, sub: x.fee ? money(x.fee) + (x.note ? ' · ' + x.note : '') : (x.note || 'Free')})), 'del');
   renderColours(); update();
 }
 

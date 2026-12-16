@@ -22,16 +22,16 @@ Last updated: 16 Dec 2026
 | 4 | Branding (name, logo, colours) | Waiting on owner | |
 | 5 | GitHub repo + Supabase project | Done | Created 16 Dec 2026. Repo: bethwell/3d-print-service |
 | 6 | Database: orders table, status values, tracking function, security rules | Done | 16 Dec. See supabase/migrations and the maintainer guide. Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes | Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes |
-| 7 | STL upload to Supabase Storage (50 MB cap) + 30-day clean-up | Half done | Private bucket stl-uploads + upload rules done; clean-up still to do |
+| 7 | STL upload to Supabase Storage (50 MB cap) + 30-day clean-up | Half done | Upload working from test.html; clean-up still to do |
 | 8 | Admin page (admin.html): owner sign-in, order list, status dropdown, final price, WhatsApp button per order | Done | 16 Dec. Owner's admin account set up |
 | 9 | Edge function: new-order email to owner + status emails to customer (Brevo) | To do | Quoted email includes MoMo payment details |
-| 10 | Customer tracking page (track.html) | To do | |
+| 10 | Customer tracking page (track.html) | Done | 16 Dec |
 | 8b | Price settings in admin (materials, colours in stock, delivery areas, base fee, min order, machine rate, max print size) | Done | 16 Dec. Idea from Pixel Print. Filled with placeholder prices — owner to enter real ones |
-| 11 | Connect customer page to Supabase (test.html first): read price settings, upload, place order | To do | |
+| 11 | Connect customer page to Supabase (test.html first): read price settings, upload, place order | Done on test.html | 16 Dec. Copy to index.html when owner approves |
 | 11c | Several models in one order (cart) | To do | Idea from Pixel Print. Needs an order_items table |
-| 11d | Delivery priced by Kampala area at checkout | To do | Uses delivery_areas from settings |
-| 11e | Model checks on upload: bigger than build volume, drawn in inches (tiny), triangle count; front/top/side view buttons | To do | |
-| 11f | Show the file-deletion date to customers | To do | |
+| 11d | Delivery priced by area at checkout | Done | Areas and fees come from Settings |
+| 11e | Model checks on upload: bigger than build volume, drawn in inches (tiny), triangle count; front/top/side view buttons | Done | On test.html |
+| 11f | Tell customers when their file is deleted | Done | Confirmation + tracking page (30 days after delivery) |
 | 11b | Daily keep-alive GitHub Action | To do | Stops the free project pausing in quiet weeks |
 | 12 | GitHub Pages + domain | Half done | Pages on 16 Dec: https://bethwell.github.io/3d-print-service. Domain still to do |
 | 12b | Test end-to-end with a real order | To do | |
@@ -42,7 +42,7 @@ Last updated: 16 Dec 2026
 - [x] Admin login created and added to the admins list (16 Dec 2026)
 - [ ] Turn off public sign-ups (Supabase > Authentication > Sign In / Providers)
 - [ ] Real prices, colours in stock and delivery areas/fees — enter them yourself in admin.html > Settings once signed in
-- [ ] Business name, MoMo number + registered name, order-alert email
+- [ ] Business name, MoMo number + registered name, shop WhatsApp number, order-alert email (all go in config.js)
 - [ ] Domain name (if any)
 
 ## Ideas noted from Pixel Print (pixelacademyafrica.com, 16 Dec 2026)

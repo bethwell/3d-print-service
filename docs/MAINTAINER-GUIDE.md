@@ -7,7 +7,7 @@ date: "Last updated: 16 December 2026"
 # 1. Read this first
 
 This guide is for anyone looking after the 3D print service order site, even if they have never seen it before.
-**Every change to the site must update the matching section of this guide and add a line to the Change log (section 8) in the same commit.**
+**Every change to the site must update the matching section of this guide and add a line to the Change log (section 9) in the same commit.**
 
 | What | Where |
 |---|---|
@@ -29,10 +29,11 @@ Customers never have accounts and can't read the orders table directly.
 
 | Page | File | Status |
 |---|---|---|
-| Order & quote page | `index.html` | Live but sample only (placeholder prices, not connected yet) |
-| Admin dashboard | `admin.html` | Live and working |
-| Tracking page | `track.html` | To do |
-| Test page for new features | `test.html` | To do |
+| Order & quote page (live) | `index.html` | Still the old sample (placeholder prices, not connected). Will be replaced by `test.html` when approved |
+| Order & quote page (test) | `test.html` | Connected: reads Settings, uploads the file, places real orders |
+| Tracking page | `track.html` | Working |
+| Admin dashboard | `admin.html` | Working |
+| Shared settings | `config.js` | Business name, MoMo details, shop WhatsApp, site address, Supabase keys — used by every page |
 
 # 3. Database (Supabase)
 
@@ -116,23 +117,41 @@ Switch between **Orders** and **Settings** at the top of the admin page.
 
 Changes only affect new quotes. Existing orders keep the estimate and final price they already have.
 
-## 4.4 Settings at the top of the script
+## 4.4 Wording of WhatsApp messages
 
-`SUPABASE_URL`, `SUPABASE_KEY` (the *publishable* key, safe to be public), `SITE_URL` (used in tracking links — change it when the domain is set up), `BRAND` and `MOMO` (placeholders until the real business name and MoMo details are known). The WhatsApp message wording is in `waMessage()`.
+The messages are in `waMessage()` in `admin.html`. Business name, MoMo details and site address come from `config.js` (section 5.3).
 
-# 5. Secrets
+# 5. Order page (`test.html`, later `index.html`) and tracking page
+
+## 5.1 Order page
+
+1. On opening, it loads `pricing`, the materials, colours and delivery areas that are switched on. If that fails it shows "we couldn't load our prices" instead of wrong prices.
+2. The customer picks a file (STL/OBJ, up to 50 MB). It is measured in the browser: size, volume, triangle count. View buttons: 3D, Front, Side, Top.
+3. **Checks:** if the longest side is under 8 mm it asks "was it drawn in inches?" and can scale ×25.4. If the model can't fit the largest printable size from Settings (turned any way) it warns but still lets them order. Both are added to the order's notes.
+4. **Estimate:** plastic used = volume × density × (30% + 70% × infill) × quantity. Price = grams × price per gram + hours × machine rate + base fee, topped up to the minimum order, plus delivery. Hours = grams ÷ print speed.
+5. **Request final quote:** uploads the file to `stl-uploads/incoming/…`, then calls `place_order`. The customer sees the order number, their tracking link (Copy / Open) and the MoMo instructions. The link is also remembered in that browser so `track.html` can offer "Open my last order".
+
+## 5.2 Tracking page (`track.html?o=ORDER&t=TOKEN`)
+
+Shows the steps Received → Quoted → Paid → Printing → Ready → Done (or Cancelled), the estimate or final price, and — when Quoted — the MoMo payment instructions. A wrong or partial link shows "Order not found".
+
+## 5.3 `config.js`
+
+`BRAND`, `MOMO`, `WHATSAPP` (shop number as 2567XXXXXXXX; empty hides the WhatsApp buttons), `SITE_URL`, `KEEP_FILES_DAYS`, and the Supabase address and publishable key. Change them here once and every page uses them.
+
+# 6. Secrets
 
 Only the Supabase **publishable** key may appear in the site's code. Never put the service-role / secret key or any email-service API key in the repository; those go in Supabase › Edge Functions › Secrets.
 
-# 6. Free plan limits to keep in mind
+# 7. Free plan limits to keep in mind
 
 Supabase free plan: 1 GB file storage **shared with the MiniMakers project** (same organisation), 50 MB per upload, and projects pause after 7 days with no activity. Planned: delete STL files ~30 days after delivery, and a daily keep-alive.
 
-# 7. Undoing a mistake
+# 8. Undoing a mistake
 
 Code: GitHub › Commits › open the commit › **Revert**. Database: write a new migration that reverses the change; don't edit old migration files.
 
-# 8. Change log
+# 9. Change log
 
 | Date | Change |
 |---|---|
@@ -141,3 +160,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 | 16 Dec 2026 | GitHub Pages switched on (Settings › Pages › Deploy from branch `main`, folder `/ (root)`). |
 | 16 Dec 2026 | Price settings: tables `pricing`, `materials`, `colours`, `delivery_areas` with security rules, filled with the sample page's placeholder prices. New **Settings** tab in `admin.html` to edit them. |
 | 16 Dec 2026 | Settings: material price box relabelled "Price per gram (UGX)". |
+| 16 Dec 2026 | Connected order page `test.html` (reads Settings, inches and too-big checks, view buttons, uploads and places real orders, shows tracking link). Tracking page `track.html`. Shared `config.js`, now also used by `admin.html`. Tested end to end with order PP-1001 (a test order). |
