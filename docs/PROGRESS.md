@@ -1,7 +1,7 @@
 # 3D Print Service — Order Platform Progress
 
 Goal: automate the order flow with a lean, near-zero-cost platform.
-Last updated: 16 Dec 2026
+Last updated: 16 Dec 2026 (afternoon)
 
 ## Decisions made
 - Payment: manual — we confirm the price, then the customer pays. Payment method on hold while the owner chooses a payment processor (16 Dec)
@@ -37,6 +37,30 @@ Last updated: 16 Dec 2026
 | 12b | Test end-to-end with a real order | To do | |
 | 13 | Tune estimate formula against slicer results | To do | Compare 5–10 real jobs |
 | 14 | Launch | To do | |
+
+## Pending (agreed, not started) — 16 Dec 2026
+
+### A. Customer accounts (decided)
+- Anyone can get an estimate without an account. To **place an order and pay**, the customer signs in or creates an account.
+- Sign-in method: **email + password** (same as MiniMakers parent accounts). Confirmation and forgot-password emails.
+- Flow: tap "Place order" → sign-in / create-account box opens on the same page (name, phone, email, password); the model and settings stay, then the order is saved to their account.
+- **My orders** page: every order with status, final price, **Pay** button on quoted orders, **Order again**.
+- **Order again**: copies the settings and the model into a new order priced at today's prices (comes in as Received for checking). Files stay deleted **30 days after delivery** (owner's choice) — after that, Order again copies the settings and asks the customer to upload the file again.
+- Security: each customer sees only their own orders; customer accounts can never open admin.html. Admin order cards show the customer's account.
+- Tracking links (o=…&t=…) keep working, for sending on WhatsApp.
+- Owner step: connect Brevo SMTP to this Supabase project (Authentication › Emails › SMTP), same details as MiniMakers — Supabase's built-in email only allows a couple of emails an hour.
+
+### B. Online payment with Nylon Pay (after A)
+- Same design as MiniMakers (`nylonpay-start` + `nylonpay-webhook` Edge Functions, `payments` + `webhook_deliveries` tables, `NYLONPAY_MODE` secret, sandbox first).
+- Pay button on quoted orders (My orders and tracking page). The amount is always read from the order's **final price** in the database, never from the customer's screen; the server checks the order belongs to the signed-in customer. Successful payment → order moves to **Paid** automatically (and `paid_at` set). Use getStatus as a fallback when no webhook arrives.
+- Draft database change (not applied): `docs/drafts/payments-draft.sql` — rework it for accounts before applying.
+- **Keep Maker Kraft's payments separate from MiniMakers in the same Nylon Pay account:** create a separate sandbox API key "Maker Kraft" (Nylon Pay › API Settings, REST API) and attach Maker Kraft's webhook URL to that key (`https://enriaczxbxqggnwepwuj.supabase.co/functions/v1/nylonpay-webhook`). Check how the MiniMakers webhook is set up: if it is a standalone endpoint for "All wallet accounts" it would also receive Maker Kraft's payments — move it onto the MiniMakers API key, or scope each to its own wallet account.
+- Owner steps (Claude never handles keys): paste `NYLONPAY_API_KEY`, `NYLONPAY_API_SECRET`, `NYLONPAY_WEBHOOK_SECRET`, `NYLONPAY_MODE` = `test` into Supabase › Edge Functions › Secrets for project "3D Print Service".
+- Until then: `PAY_INFO` stays empty in config.js and no payment details are shown.
+
+### C. Admin page updates (with A and B)
+- Show the customer account and payment status (amount, mode, transaction) on each order.
+- WhatsApp quote message: point to the Pay button instead of "we'll send you how to pay".
 
 ## Needed from owner
 - [x] Admin login created and added to the admins list (16 Dec 2026)
