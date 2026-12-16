@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Orders — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f2; --surface:#fff; --surface-2:#f0eee9; --ink:#1b1b1f; --muted:#6b6a70;
+    --line:#e3e0d9; --accent:#ff6b2c; --accent-soft:#fff0e8; --ok:#1f9d6b; --bad:#c9372c;
+    --shadow:0 1px 2px rgba(20,20,30,.04),0 8px 24px rgba(20,20,30,.06); --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){:root{
+    --bg:#121215; --surface:#1b1b20; --surface-2:#24242a; --ink:#f1f0ee; --muted:#9d9ca3;
+    --line:#2e2e35; --accent-soft:#3a2216; --shadow:none;}}
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,sans-serif}
+  button,input,textarea,select{font:inherit;color:inherit}
+  header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;white-space:nowrap}
+  .logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff}
+  .spacer{flex:1}
+  main{max-width:1100px;margin:0 auto;padding:20px 16px 64px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;background:var(--accent);color:#fff;text-decoration:none;white-space:nowrap}
+  .btn.ghost{background:var(--surface-2);color:var(--ink)}
+  .btn.wa{background:#25d366;color:#06361b}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .field{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);outline:none}
+  .field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  label{display:block;font-size:12.5px;font-weight:600;margin:10px 0 5px;color:var(--muted)}
+  .hint{font-size:12.5px;color:var(--muted)}
+  .err{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:8px}
+
+  /* Sign in */
+  #signin{max-width:380px;margin:60px auto}
+
+  /* Toolbar */
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .tab .n{opacity:.6;margin-left:4px;font-variant-numeric:tabular-nums}
+  #search{max-width:240px}
+
+  /* Orders */
+  .order{margin-bottom:12px}
+  .ohead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .oid{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px}
+  .pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;background:var(--surface-2)}
+  .pill.received{background:var(--accent-soft);color:var(--accent)}
+  .pill.quoted{background:#e7efff;color:#2f5fc0}
+  .pill.paid{background:#e4f6ee;color:var(--ok)}
+  .pill.printing{background:#f3e8ff;color:#7a3fc0}
+  .pill.ready{background:#e4f6ee;color:var(--ok)}
+  .pill.cancelled{background:#fbe9e7;color:var(--bad)}
+  @media (prefers-color-scheme: dark){.pill{filter:brightness(.9) saturate(1.1)}}
+  .ogrid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;margin-top:12px}
+  @media (max-width:820px){.ogrid{grid-template-columns:1fr}}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere}
+  .note{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .saved{color:var(--ok);font-size:13px;font-weight:600;align-self:center}
+  .empty{text-align:center;color:var(--muted);padding:48px 16px}
+  .money{font-variant-numeric:tabular-nums}
+  a{color:var(--accent)}
+  @media (max-width:640px){
+    #who{display:none!important}
+    .brand{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .bar .spacer{display:none} .bar #signout{margin-left:auto}
+    .tools .spacer{display:none} #search{max-width:none;flex:1;min-width:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><span id="brandName">Orders</span></div>
+    <div class="spacer"></div>
+    <span class="hint" id="who" hidden></span>
+    <button class="btn ghost" id="signout" hidden>Sign out</button>
+  </div>
+</header>
+
+<main>
+  <!-- Sign in -->
+  <section class="card" id="signin" hidden>
+    <h2 style="margin:0 0 4px">Admin sign in</h2>
+    <p class="hint" style="margin:0 0 6px">For the shop owner only.</p>
+    <form id="signinForm">
+      <label for="em">Email</label><input class="field" id="em" type="email" autocomplete="username" required>
+      <label for="pw">Password</label><input class="field" id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn" style="width:100%;margin-top:14px;padding:12px" id="signinBtn">Sign in</button>
+      <div class="err" id="signinErr"></div>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dash" hidden>
+    <div class="tools">
+      <div class="tabs" id="tabs"></div>
+      <div class="spacer"></div>
+      <input class="field" id="search" placeholder="Search name, phone, ID…">
+      <button class="btn ghost" id="refresh" title="Reload orders">↻ Refresh</button>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ---------- Settings (edit these) ---------- */
+const SUPABASE_URL = 'https://enriaczxbxqggnwepwuj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_n1WQCWPzVZoyzX2XeSDxvQ_VZ3gP9l6';   // publishable key: safe to be public
+const SITE_URL     = 'https://bethwell.github.io/3d-print-service';        // change when the domain is set up
+const BRAND        = 'Your Brand Prints';                                   // placeholder
+const MOMO         = '07XX XXX XXX (Your Brand)';                           // placeholder: number + registered name
+
+const STATUSES = [
+  {id:'received',  label:'Received'},
+  {id:'quoted',    label:'Quoted'},
+  {id:'paid',      label:'Paid'},
+  {id:'printing',  label:'Printing'},
+  {id:'ready',     label:'Ready'},
+  {id:'delivered', label:'Delivered'},
+  {id:'cancelled', label:'Cancelled'},
+];
+// Which tabs to show, and which statuses each one covers
+const TABS = [
+  {id:'active', label:'Active', match:s=>!['delivered','cancelled'].includes(s)},
+  ...STATUSES.map(s=>({id:s.id, label:s.label, match:x=>x===s.id})),
+  {id:'all', label:'All', match:()=>true},
+];
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+document.title = 'Orders — ' + BRAND; $('brandName').textContent = BRAND + ' · Orders';
+
+let orders = [], tab = 'active';
+
+/* ---------- Helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => n == null ? '—' : 'UGX ' + Math.round(n).toLocaleString('en-US');
+const when = t => new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const trackLink = o => `${SITE_URL}/track.html?o=${encodeURIComponent(o.id)}&t=${o.token}`;
+function waNumber(phone){               // 0772 123456 → 256772123456
+  let d = String(phone||'').replace(/\D/g,'');
+  if (d.startsWith('0')) d = '256' + d.slice(1);
+  else if (d.length === 9) d = '256' + d;
+  return d;
+}
+function waMessage(o){
+  const first = (o.name||'').split(' ')[0];
+  const link = trackLink(o);
+  switch (o.status){
+    case 'quoted':   return `Hi ${first}, your 3D print order ${o.id} is ${money(o.final_price)}. Please pay by MoMo to ${MOMO} using ${o.id} as the reference. Track your order: ${link}`;
+    case 'paid':     return `Hi ${first}, we've received your payment for order ${o.id}. It's in the print queue now. Track it here: ${link}`;
+    case 'printing': return `Hi ${first}, your order ${o.id} is printing now. Track it here: ${link}`;
+    case 'ready':    return o.delivery && o.delivery !== 'Pickup'
+                       ? `Hi ${first}, your order ${o.id} is ready and on its way to you soon. ${link}`
+                       : `Hi ${first}, your order ${o.id} is ready for pickup. ${link}`;
+    case 'delivered':return `Hi ${first}, thanks for printing with ${BRAND}! Let us know how order ${o.id} turned out.`;
+    case 'cancelled':return `Hi ${first}, your order ${o.id} has been cancelled. Reply here if you have any questions.`;
+    default:         return `Hi ${first}, thanks for your order ${o.id} with ${BRAND}. We're checking your model and will send the final price shortly. ${link}`;
+  }
+}
+
+/* ---------- Auth ---------- */
+async function start(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return showSignIn();
+  // Is this account an admin? (the admins table is only readable by admins)
+  const { data, error } = await sb.from('admins').select('user_id').eq('user_id', session.user.id).maybeSingle();
+  if (error || !data){
+    await sb.auth.signOut();
+    return showSignIn('This account is not set up as an admin.');
+  }
+  $('who').textContent = session.user.email; $('who').hidden = false; $('signout').hidden = false;
+  $('signin').hidden = true; $('dash').hidden = false;
+  load();
+}
+function showSignIn(msg){
+  $('dash').hidden = true; $('who').hidden = true; $('signout').hidden = true;
+  $('signin').hidden = false; $('signinErr').textContent = msg || '';
+}
+$('signinForm').onsubmit = async e => {
+  e.preventDefault();
+  $('signinBtn').disabled = true; $('signinErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email:$('em').value.trim(), password:$('pw').value });
+  $('signinBtn').disabled = false;
+  if (error) { $('signinErr').textContent = error.message; return; }
+  $('pw').value = '';
+  start();
+};
+$('signout').onclick = async () => { await sb.auth.signOut(); showSignIn(); };
+
+/* ---------- Load + render ---------- */
+async function load(){
+  $('refresh').disabled = true;
+  const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending:false }).limit(500);
+  $('refresh').disabled = false;
+  if (error){ $('list').innerHTML = `<div class="card empty">Couldn't load orders: ${esc(error.message)}</div>`; return; }
+  orders = data; render();
+}
+function renderTabs(){
+  $('tabs').innerHTML = '';
+  TABS.forEach(t=>{
+    const n = orders.filter(o=>t.match(o.status)).length;
+    if (!n && !['active','all'].includes(t.id) && t.id !== tab) return;   // hide empty tabs
+    const b = document.createElement('button'); b.className='tab'; b.type='button';
+    b.setAttribute('aria-pressed', t.id===tab);
+    b.innerHTML = `${t.label}<span class="n">${n}</span>`;
+    b.onclick = () => { tab = t.id; render(); };
+    $('tabs').appendChild(b);
+  });
+}
+function render(){
+  renderTabs();
+  const q = $('search').value.trim().toLowerCase();
+  const t = TABS.find(x=>x.id===tab);
+  const list = orders.filter(o => t.match(o.status) &&
+    (!q || [o.id,o.name,o.phone,o.email].some(v => String(v||'').toLowerCase().includes(q))));
+  if (!list.length){ $('list').innerHTML = `<div class="card empty">No orders here yet.</div>`; return; }
+  $('list').innerHTML = list.map(card).join('');
+  list.forEach(wire);
+}
+function card(o){
+  const opts = STATUSES.map(s=>`<option value="${s.id}" ${s.id===o.status?'selected':''}>${s.label}</option>`).join('');
+  const file = o.file_deleted_at ? '<span class="hint">File deleted</span>'
+             : o.file_path ? `<button class="btn ghost" data-dl="${esc(o.id)}">⬇ ${esc(o.file_name||'Download file')}</button>`
+             : '<span class="hint">No file</span>';
+  return `
+  <article class="card order" id="o-${esc(o.id)}">
+    <div class="ohead">
+      <span class="oid">${esc(o.id)}</span>
+      <span class="pill ${esc(o.status)}">${esc(o.status)}</span>
+      <span class="hint">${when(o.created_at)}</span>
+    </div>
+    <div class="ogrid">
+      <div>
+        <dl class="kv">
+          <dt>Name</dt><dd>${esc(o.name)}</dd>
+          <dt>Phone</dt><dd>${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : '—'}</dd>
+          <dt>Email</dt><dd>${o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : '—'}</dd>
+          <dt>Delivery</dt><dd>${esc(o.delivery)}</dd>
+        </dl>
+        ${o.notes ? `<div class="note"><b>Customer notes:</b> ${esc(o.notes)}</div>` : ''}
+      </div>
+      <div>
+        <dl class="kv">
+          <dt>Material</dt><dd>${esc(o.material)} · ${esc(o.colour)}</dd>
+          <dt>Infill</dt><dd>${esc(o.infill)}%</dd>
+          <dt>Quantity</dt><dd>${esc(o.qty)}</dd>
+          <dt>Size</dt><dd>${o.size_mm ? esc(o.size_mm)+' mm' : '—'}</dd>
+          <dt>Est. weight</dt><dd>${o.grams_est!=null ? Math.round(o.grams_est)+' g' : '—'}</dd>
+          <dt>Estimate</dt><dd class="money">${money(o.estimate)}</dd>
+        </dl>
+        <div style="margin-top:10px">${file}</div>
+      </div>
+      <div>
+        <label>Final price (UGX)</label>
+        <input class="field money" data-f="final_price" inputmode="numeric" value="${o.final_price ?? ''}" placeholder="${o.estimate ?? ''}">
+        <label>Status</label>
+        <select class="field" data-f="status">${opts}</select>
+        <label>Private notes</label>
+        <textarea class="field" data-f="admin_notes" rows="2">${esc(o.admin_notes)}</textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" data-save>Save</button>
+      ${o.phone ? `<a class="btn wa" data-wa target="_blank" rel="noopener">WhatsApp customer</a>` : ''}
+      <button class="btn ghost" data-copy>Copy tracking link</button>
+      <span class="saved" data-msg></span>
+    </div>
+  </article>`;
+}
+function wire(o){
+  const el = $('o-'+o.id), msg = el.querySelector('[data-msg]');
+  const val = f => el.querySelector(`[data-f="${f}"]`).value;
+  const draft = () => ({ ...o, status:val('status'), final_price: val('final_price')==='' ? null : +val('final_price').replace(/\D/g,'') });
+  const wa = el.querySelector('[data-wa]');
+  const setWa = () => { if (wa) wa.href = `https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent(waMessage(draft()))}`; };
+  setWa(); el.querySelectorAll('[data-f]').forEach(i=>i.addEventListener('input', ()=>{ setWa(); msg.textContent=''; }));
+
+  el.querySelector('[data-save]').onclick = async e => {
+    const d = draft();
+    if (d.status === 'quoted' && !d.final_price){ msg.style.color='var(--bad)'; msg.textContent='Add the final price before marking it quoted.'; return; }
+    e.target.disabled = true;
+    const { data, error } = await sb.from('orders')
+      .update({ status:d.status, final_price:d.final_price, admin_notes: val('admin_notes') || null })
+      .eq('id', o.id).select().single();
+    e.target.disabled = false;
+    if (error){ msg.style.color='var(--bad)'; msg.textContent = error.message; return; }
+    Object.assign(o, data);
+    msg.style.color=''; msg.textContent = 'Saved ✓';
+    const pill = el.querySelector('.pill'); pill.className = 'pill '+o.status; pill.textContent = o.status;
+    renderTabs();
+  };
+  el.querySelector('[data-copy]').onclick = async () => {
+    try { await navigator.clipboard.writeText(trackLink(o)); msg.style.color=''; msg.textContent='Link copied'; }
+    catch { prompt('Copy this tracking link:', trackLink(o)); }
+  };
+  const dl = el.querySelector('[data-dl]');
+  if (dl) dl.onclick = async () => {
+    const { data, error } = await sb.storage.from('stl-uploads').createSignedUrl(o.file_path, 120, { download: o.file_name || true });
+    if (error){ msg.style.color='var(--bad)'; msg.textContent = 'Download failed: ' + error.message; return; }
+    location.href = data.signedUrl;
+  };
+}
+$('search').oninput = render;
+$('refresh').onclick = load;
+setInterval(() => { if (!$('dash').hidden && document.visibilityState==='visible' && !document.activeElement.closest('.order')) load(); }, 60000);
+
+start();
+</script>
+</body>
+</html>

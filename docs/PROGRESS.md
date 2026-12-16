@@ -21,9 +21,9 @@ Last updated: 16 Dec 2026
 | 3 | Real pricing numbers | Waiting on owner | See "Needed from owner" |
 | 4 | Branding (name, logo, colours) | Waiting on owner | |
 | 5 | GitHub repo + Supabase project | Done | Created 16 Dec 2026. Repo: bethwell/3d-print-service |
-| 6 | Database: orders table, status values, tracking function, security rules | To do | Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes |
-| 7 | STL upload to Supabase Storage (50 MB cap) + 30-day clean-up | To do | |
-| 8 | Admin page (admin.html): owner sign-in, order list, status dropdown, final price, WhatsApp button per order | To do | wa.me pre-filled links |
+| 6 | Database: orders table, status values, tracking function, security rules | Done | 16 Dec. See supabase/migrations and the maintainer guide. Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes | Columns: ID, token, date, name, phone, email, file path, material, colour, infill, qty, delivery, estimate, final price, status, notes |
+| 7 | STL upload to Supabase Storage (50 MB cap) + 30-day clean-up | Half done | Private bucket stl-uploads + upload rules done; clean-up still to do |
+| 8 | Admin page (admin.html): owner sign-in, order list, status dropdown, final price, WhatsApp button per order | Done | 16 Dec. Needs the owner's admin account before first use |
 | 9 | Edge function: new-order email to owner + status emails to customer (Brevo) | To do | Quoted email includes MoMo payment details |
 | 10 | Customer tracking page (track.html) | To do | |
 | 11 | Connect customer page to Supabase (test.html first) | To do | |
@@ -34,6 +34,7 @@ Last updated: 16 Dec 2026
 | 14 | Launch | To do | |
 
 ## Needed from owner
+- [ ] Create admin login in Supabase (Authentication > Users > Add user, auto-confirm) and send the email address so it can be added to the admins list; turn off public sign-ups
 - [ ] Price per gram per material (PLA, PETG, ABS, TPU…) or roll cost + target margin
 - [ ] Machine-time rate per hour (if charged)
 - [ ] Fixed handling fee and minimum order price
@@ -43,6 +44,7 @@ Last updated: 16 Dec 2026
 - [ ] Domain name (if any)
 
 ## Later / nice to have
+- Limit how many orders one visitor can place per hour (spam protection)
 - Online mobile-money payment (Flutterwave or Pesapal)
 - Automatic WhatsApp/SMS notifications
 - Exact quotes via server-side slicing
