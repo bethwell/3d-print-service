@@ -190,14 +190,11 @@
   </section>
 </main>
 
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* ---------- Settings (edit these) ---------- */
-const SUPABASE_URL = 'https://enriaczxbxqggnwepwuj.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_n1WQCWPzVZoyzX2XeSDxvQ_VZ3gP9l6';   // publishable key: safe to be public
-const SITE_URL     = 'https://bethwell.github.io/3d-print-service';        // change when the domain is set up
-const BRAND        = 'Your Brand Prints';                                   // placeholder
-const MOMO         = '07XX XXX XXX (Your Brand)';                           // placeholder: number + registered name
+/* ---------- Settings: shared ones are in config.js ---------- */
+const { SUPABASE_URL, SUPABASE_KEY, SITE_URL, BRAND, MOMO } = window.SITE;
 
 const STATUSES = [
   {id:'received',  label:'Received'},

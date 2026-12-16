@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload &amp; Quote</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f2; --surface:#ffffff; --surface-2:#f0eee9; --ink:#1b1b1f; --muted:#6b6a70;
+    --line:#e3e0d9; --accent:#ff6b2c; --accent-ink:#ffffff; --accent-soft:#fff0e8;
+    --ok:#1f9d6b; --grid:#d9d5cc; --shadow:0 1px 2px rgba(20,20,30,.04),0 8px 24px rgba(20,20,30,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121215; --surface:#1b1b20; --surface-2:#24242a; --ink:#f1f0ee; --muted:#9d9ca3;
+      --line:#2e2e35; --accent-soft:#3a2216; --grid:#2c2c33; --shadow:none;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121215; --surface:#1b1b20; --surface-2:#24242a; --ink:#f1f0ee; --muted:#9d9ca3;
+    --line:#2e2e35; --accent-soft:#3a2216; --grid:#2c2c33; --shadow:none;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,sans-serif}
+  button,input,textarea{font:inherit;color:inherit}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1200px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+  .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff}
+  nav{margin-left:auto;display:flex;gap:4px}
+  nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:8px}
+  nav a.active{color:var(--ink);background:var(--surface-2)}
+  .wa{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#06361b;font-weight:600;font-size:13px;padding:8px 12px;border-radius:999px;text-decoration:none}
+  .brand{white-space:nowrap}nav a{white-space:nowrap}
+  @media (max-width:640px){nav a:not(.active){display:none}.wa span{display:none}.brand{font-size:16px}}
+  @media (max-width:400px){nav{display:none}.wa{margin-left:auto}}
+
+  /* Layout */
+  main{max-width:1200px;margin:0 auto;padding:28px 16px 64px}
+  .intro h1{font-size:clamp(26px,4vw,38px);margin:0 0 6px;letter-spacing:-.02em}
+  .intro p{margin:0 0 24px;color:var(--muted);max-width:60ch}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}.viewer-col{order:-1}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card + .card{margin-top:16px}
+  .step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:16px}
+  .step b{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;font-family:Inter}
+  label.lbl{display:block;font-size:13px;font-weight:600;margin:16px 0 8px}
+  label.lbl:first-of-type{margin-top:0}
+  .hint{font-size:12.5px;color:var(--muted)}
+
+  /* Dropzone */
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:22px;display:flex;gap:14px;align-items:center;cursor:pointer;transition:.15s;background:var(--surface-2)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .ic{width:42px;height:42px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+  .drop strong{display:block}
+  .file-row{display:none;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+  .file-row.show{display:flex}
+  .file-row .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .linkbtn{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:13px}
+
+  /* Choice tiles */
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;background:var(--surface);cursor:pointer;transition:.15s}
+  .tile:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+  .tile[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .tile .t{font-weight:600;font-size:14px}
+  .tile .s{font-size:12px;color:var(--muted)}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--surface);outline:1.5px solid var(--line);cursor:pointer;padding:0}
+  .sw[aria-pressed="true"]{outline:2.5px solid var(--accent);outline-offset:1px}
+  .row{display:flex;justify-content:space-between;align-items:baseline}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .qty button{width:38px;height:38px;border:0;background:var(--surface-2);cursor:pointer;font-size:18px}
+  .qty input{width:48px;text-align:center;border:0;background:var(--surface);height:38px}
+  .field{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);outline:none}
+  .field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){.grid2{grid-template-columns:1fr}}
+
+  /* Viewer */
+  .viewer-col{position:sticky;top:76px}
+  @media (max-width:900px){.viewer-col{position:static}}
+  .viewer{position:relative;height:420px;border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;
+    background-color:var(--surface);
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:28px 28px;background-position:-1px -1px}
+  @media (max-width:520px){.viewer{height:300px}}
+  .viewer canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  .viewer canvas:active{cursor:grabbing}
+  .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+  .empty .box{width:54px;height:54px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 10px}
+  .empty button{pointer-events:auto;margin-top:12px}
+  .vtag{position:absolute;left:12px;bottom:12px;font-size:12px;background:var(--surface);border:1px solid var(--line);padding:5px 9px;border-radius:999px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  @media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .stat .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Quote */
+  .quote{margin-top:16px}
+  .qline{display:flex;justify-content:space-between;padding:6px 0;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+  .qtotal{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+  .qtotal .amt{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .badge{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .btn{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;border:0;border-radius:12px;padding:14px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink);margin-top:14px;transition:.15s}
+  .btn:hover{filter:brightness(1.05)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:var(--surface-2);color:var(--ink);width:auto;display:inline-flex;padding:9px 14px;margin:0;font-size:13px}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .how div{font-size:12.5px;color:var(--muted)}
+  .how b{display:block;color:var(--ink);font-size:13px}
+
+  /* Confirmation */
+  .confirm{display:none}
+  .confirm.show{display:block}
+  .ok{width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);display:grid;place-items:center;margin-bottom:12px}
+  .track{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(5,1fr)}
+  .track li{position:relative;text-align:center;font-size:12px;color:var(--muted);padding-top:28px}
+  .track li::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--line);z-index:1}
+  .track li::after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:2px;background:var(--line)}
+  .track li:first-child::after{display:none}
+  .track li.done{color:var(--ink);font-weight:600}
+  .track li.done::before{background:var(--accent);border-color:var(--accent)}
+  .track li.done::after{background:var(--accent)}
+  .note{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:16px}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 16px}
+  /* Added for the connected version */
+  .warn{display:none;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;background:#fff6e0;color:#7a5200;border:1px solid #f3dfa8}
+  .warn.show{display:flex}
+  .warn.bad{background:#fdecea;color:#8a2a20;border-color:#f3c3bd}
+  @media (prefers-color-scheme: dark){.warn{background:#3a2e12;color:#f3d48a;border-color:#5a4718}.warn.bad{background:#3a1814;color:#f3b0a8;border-color:#5a2620}}
+  .warn .btn.ghost{margin-top:6px}
+  .vbtns{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}
+  .vbtns button{border:1px solid var(--line);background:var(--surface);border-radius:999px;font-size:12px;font-weight:600;padding:5px 10px;cursor:pointer;color:var(--muted)}
+  .vbtns button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+  .linkbox{display:flex;gap:8px;margin-top:14px}
+  .linkbox input{flex:1;min-width:0;font-size:13px}
+  .err{color:#c9372c;font-size:13.5px;text-align:center;margin-top:8px}
+  .loading{opacity:.5;pointer-events:none}
+  .colhint{font-size:12.5px;color:var(--muted);margin-top:6px}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><span id="brandName">&nbsp;</span></div>
+    <nav><a class="active" href="./">Get a quote</a><a href="track.html">Track order</a></nav>
+    <a class="wa" id="waShop" href="#" target="_blank" rel="noopener" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg><span>Chat with us</span></a>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h1>Upload your model, get a price in seconds</h1>
+    <p>Drop in an STL or OBJ file, choose your settings and see an instant estimate. We check every model by hand and confirm the final price on WhatsApp or email <b>before</b> you pay. No account needed.</p>
+    <div class="warn bad" id="loadErr"></div>
+  </div>
+
+  <div class="layout" id="orderView">
+    <!-- LEFT: configuration -->
+    <div>
+      <section class="card">
+        <h2 class="step"><b>1</b>Your model</h2>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".stl,.obj" hidden>
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
+          <div><strong>Choose a file or drag it here</strong><span class="hint">STL or OBJ · up to 50 MB · measured in millimetres</span></div>
+        </label>
+        <div class="file-row" id="fileRow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 2 3 7v10l9 5 9-5V7z"/></svg>
+          <div style="min-width:0;flex:1"><div class="name" id="fileName">model.stl</div><div class="hint" id="fileMeta"></div></div>
+          <button class="linkbtn" id="replace" type="button">Replace</button>
+        </div>
+        <div class="warn" id="warnInches"><div><b>This model is very small</b> (<span id="wiSize"></span> mm). Was it drawn in inches? <br><button class="btn ghost" type="button" id="useInches">Yes — it's in inches (×25.4)</button></div></div>
+        <div class="warn" id="warnInchesOn"><div>Scaled from inches (×25.4). <button class="linkbtn" type="button" id="undoInches">Undo</button></div></div>
+        <div class="warn bad" id="warnBig"><div><b>Bigger than our largest printer</b> (<span id="wbMax"></span> mm). You can still send it — we may print it in parts and will tell you the price.</div></div>
+      </section>
+
+      <section class="card">
+        <h2 class="step"><b>2</b>Print settings</h2>
+        <label class="lbl">Material</label>
+        <div class="tiles" id="materials"></div>
+
+        <label class="lbl">Colour <span class="hint" id="colorName"></span></label>
+        <div class="swatches" id="colors"></div>
+        <div class="colhint" id="colHint"></div>
+
+        <label class="lbl"><span class="row"><span>Strength (infill)</span><span id="infillVal">20%</span></span></label>
+        <input type="range" id="infill" min="10" max="100" step="5" value="20">
+        <div class="row hint"><span>Light · display pieces</span><span>Solid · functional parts</span></div>
+
+        <label class="lbl">Quantity</label>
+        <div class="qty"><button type="button" id="minus">−</button><input id="qty" value="1" inputmode="numeric"><button type="button" id="plus">+</button></div>
+
+        <label class="lbl">Notes for us <span class="hint">(optional)</span></label>
+        <textarea class="field" id="notes" rows="2" placeholder="e.g. needs to fit a 22 mm bearing, deadline Friday"></textarea>
+      </section>
+
+      <section class="card">
+        <h2 class="step"><b>3</b>Your details</h2>
+        <div class="grid2">
+          <div><label class="lbl">Name</label><input class="field" id="name" placeholder="Full name"></div>
+          <div><label class="lbl">WhatsApp / phone</label><input class="field" id="phone" placeholder="07XX XXX XXX" inputmode="tel"></div>
+        </div>
+        <label class="lbl">Email <span class="hint">(for order updates)</span></label>
+        <input class="field" id="email" placeholder="you@example.com" inputmode="email">
+        <label class="lbl">Delivery</label>
+        <div class="tiles" id="delivery"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT: viewer + quote -->
+    <div class="viewer-col">
+      <div class="viewer" id="viewer">
+        <div class="empty" id="empty">
+          <div>
+            <div class="box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div>
+            <strong>No model loaded yet</strong>
+            <div class="hint">Upload a file to preview it in 3D and see your price.</div>
+            <button class="btn ghost" id="sample" type="button">Try a sample model</button>
+          </div>
+        </div>
+        <div class="vtag" id="vtag" hidden>Drag to rotate · scroll to zoom</div>
+        <div class="vbtns" id="vbtns" hidden><button type="button" data-v="3d" aria-pressed="true">3D</button><button type="button" data-v="front">Front</button><button type="button" data-v="side">Side</button><button type="button" data-v="top">Top</button></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Size (mm)</div><div class="v" id="sSize">—</div></div>
+        <div class="stat"><div class="k">Volume</div><div class="v" id="sVol">—</div></div>
+        <div class="stat"><div class="k">Weight</div><div class="v" id="sWeight">—</div></div>
+        <div class="stat"><div class="k">Print time</div><div class="v" id="sTime">—</div></div>
+      </div>
+
+      <section class="card quote">
+        <div class="row"><h3 style="margin:0">Estimate</h3><span class="badge">Confirmed by us before printing</span></div>
+        <div class="qline"><span>Material (<span id="qGrams">0</span> g)</span><span id="qMat">—</span></div>
+        <div class="qline"><span>Machine time</span><span id="qMach">—</span></div>
+        <div class="qline"><span>Base fee</span><span id="qHand">—</span></div>
+        <div class="qline" id="qMinRow" hidden><span>Topped up to minimum order</span><span id="qMin">—</span></div>
+        <div class="qline"><span>Delivery</span><span id="qDel">—</span></div>
+        <div class="qtotal"><span>Estimated total</span><span class="amt" id="qTotal">UGX —</span></div>
+        <button class="btn" id="place" disabled>Request final quote</button>
+        <div class="hint" id="placeHint" style="text-align:center;margin-top:8px">Upload a model to continue</div>
+        <div class="err" id="placeErr"></div>
+        <div class="how">
+          <div><b>1. We review</b>Within a few hours</div>
+          <div><b>2. You pay</b>MoMo / Airtel Money</div>
+          <div><b>3. We print</b>Pickup or delivery</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Confirmation -->
+  <section class="card confirm" id="confirm" style="max-width:640px;margin:0 auto">
+    <div class="ok"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h2 style="margin:0 0 4px">Order received — <span id="orderId"></span></h2>
+    <p class="hint" style="margin:0;font-size:14px">We'll check your model and send the final price to <b id="cContact"></b>. <b>Save your tracking link</b> — it's the only way to see your order's progress.</p>
+    <div class="linkbox"><input class="field" id="trackLink" readonly><button class="btn ghost" id="copyLink" type="button">Copy</button></div>
+    <a class="btn" id="openTrack" href="#" style="text-decoration:none">Open tracking page</a>
+    <ol class="track">
+      <li class="done">Received</li><li>Quoted</li><li>Paid</li><li>Printing</li><li>Ready</li>
+    </ol>
+    <div class="note"><b>Next:</b> once you get your quote, pay by MoMo to <b id="cMomo"></b> using <b id="cRef"></b> as the reference. Don't pay before you get the final price.</div>
+    <p class="hint" id="cKeep" style="margin-top:10px"></p>
+    <button class="btn ghost" id="again" style="margin-top:16px">Start another order</button>
+  </section>
+</main>
+<footer>Estimates are confirmed by us before printing · <span id="footBrand"></span></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ---------- Setup ---------- */
+const $ = id => document.getElementById(id);
+const sb = supabase.createClient(SITE.SUPABASE_URL, SITE.SUPABASE_KEY);
+document.title = 'Upload & Quote — ' + SITE.BRAND;
+$('brandName').textContent = SITE.BRAND; $('footBrand').textContent = SITE.BRAND;
+if (SITE.WHATSAPP){ $('waShop').href = 'https://wa.me/' + SITE.WHATSAPP; $('waShop').hidden = false; }
+
+// Filled from Supabase (admin.html > Settings)
+let PRICING = null, MATERIALS = [], COLOURS = [], DELIVERY = [];
+const state = {mat:null, color:null, del:null, infill:20, qty:1, model:null, positions:null, file:null, fileName:'', scale:1};
+function money(n){ return 'UGX ' + (Math.round(n/100)*100).toLocaleString('en-US'); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function loadSettings(){
+  document.body.classList.add('loading');
+  const [p, m, c, d] = await Promise.all([
+    sb.from('pricing').select('*').eq('id',1).single(),
+    sb.from('materials').select('*').eq('active',true).order('sort').order('id'),
+    sb.from('colours').select('*').eq('active',true).order('sort').order('name'),
+    sb.from('delivery_areas').select('*').eq('active',true).order('sort').order('name'),
+  ]);
+  document.body.classList.remove('loading');
+  const bad = [p,m,c,d].find(r => r.error);
+  if (bad || !m.data.length || !d.data.length){
+    $('loadErr').textContent = "Sorry — we couldn't load our prices right now. Check your internet connection and refresh the page.";
+    $('loadErr').classList.add('show'); return;
+  }
+  PRICING = p.data; MATERIALS = m.data; COLOURS = c.data; DELIVERY = d.data;
+  state.mat = MATERIALS[0]; state.del = DELIVERY[0];
+  tiles($('materials'), MATERIALS.map(x=>({...x, sub:x.description})), 'mat', renderColours);
+  tiles($('delivery'), DELIVERY.map(x=>({...x, id:x.name, sub:(x.fee? money(x.fee) : 'Free') + (x.note ? ' · ' + x.note : '')})), 'del');
+  renderColours(); update();
+}
+
+/* ---------- Choice tiles ---------- */
+function tiles(el, list, key, onPick){
+  el.innerHTML='';
+  list.forEach((item, i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='tile';
+    b.innerHTML=`<div class="t">${esc(item.id)}</div><div class="s">${esc(item.sub)}</div>`;
+    b.setAttribute('aria-pressed', i===0);
+    b.onclick=()=>{ state[key] = (key==='mat' ? MATERIALS : DELIVERY)[i]; [...el.children].forEach(c=>c.setAttribute('aria-pressed',c===b)); onPick&&onPick(); update(); };
+    el.appendChild(b);
+  });
+}
+function renderColours(){
+  const list = COLOURS.filter(c => c.material_id === state.mat.id);
+  $('colors').innerHTML = '';
+  if (!state.color || !list.some(c => c.id === state.color.id)) state.color = list[0] || null;
+  list.forEach(c=>{
+    const b=document.createElement('button'); b.type='button'; b.className='sw'; b.style.background=c.hex; b.title=c.name;
+    b.setAttribute('aria-pressed', state.color===c);
+    b.onclick=()=>{state.color=c; [...$('colors').children].forEach(x=>x.setAttribute('aria-pressed',x===b)); update();};
+    $('colors').appendChild(b);
+  });
+  $('colHint').textContent = list.length ? '' : `No ${state.mat.id} colours in stock right now — tell us what you need in the notes.`;
+}
+$('infill').oninput=e=>{state.infill=+e.target.value; update();};
+const setQty=v=>{state.qty=Math.max(1,Math.min(99,v|0||1)); $('qty').value=state.qty; update();};
+$('minus').onclick=()=>setQty(state.qty-1); $('plus').onclick=()=>setQty(state.qty+1); $('qty').onchange=e=>setQty(+e.target.value);
+
+/* ---------- Parsing ---------- */
+function parseSTL(buf){
+  const dv=new DataView(buf);
+  if(buf.byteLength>=84){
+    const n=dv.getUint32(80,true);
+    if(84+n*50===buf.byteLength){
+      const p=new Float32Array(n*9);
+      for(let i=0;i<n;i++){const o=84+i*50+12; for(let j=0;j<9;j++) p[i*9+j]=dv.getFloat32(o+j*4,true);}
+      return p;
+    }
+  }
+  const txt=new TextDecoder().decode(buf), out=[], re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g; let m;
+  while((m=re.exec(txt))) out.push(+m[1],+m[2],+m[3]);
+  return new Float32Array(out);
+}
+function parseOBJ(buf){
+  const lines=new TextDecoder().decode(buf).split('\n'), v=[], out=[];
+  for(const l of lines){
+    const t=l.trim().split(/\s+/);
+    if(t[0]==='v') v.push([+t[1],+t[2],+t[3]]);
+    else if(t[0]==='f'){
+      const idx=t.slice(1).map(s=>{let i=parseInt(s.split('/')[0]); return i<0? v.length+i : i-1;});
+      for(let k=1;k<idx.length-1;k++) for(const q of [idx[0],idx[k],idx[k+1]]) out.push(...v[q]);
+    }
+  }
+  return new Float32Array(out);
+}
+function measure(p, scale){
+  let vol=0, min=[1e9,1e9,1e9], max=[-1e9,-1e9,-1e9];
+  for(let i=0;i<p.length;i+=9){
+    const a=[p[i],p[i+1],p[i+2]], b=[p[i+3],p[i+4],p[i+5]], c=[p[i+6],p[i+7],p[i+8]];
+    vol += (a[0]*(b[1]*c[2]-b[2]*c[1]) - a[1]*(b[0]*c[2]-b[2]*c[0]) + a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
+    for(const v of [a,b,c]) for(let k=0;k<3;k++){min[k]=Math.min(min[k],v[k]);max[k]=Math.max(max[k],v[k]);}
+  }
+  return {cm3:Math.abs(vol)*scale**3/1000, size:max.map((x,k)=>(x-min[k])*scale), tris:p.length/9};
+}
+// Binary STL from triangle positions (used for the sample model)
+function toSTL(p){
+  const n=p.length/9, buf=new ArrayBuffer(84+n*50), dv=new DataView(buf);
+  dv.setUint32(80,n,true);
+  for(let i=0;i<n;i++){const o=84+i*50+12; for(let j=0;j<9;j++) dv.setFloat32(o+j*4,p[i*9+j],true);}
+  return new Blob([buf],{type:'application/octet-stream'});
+}
+
+/* ---------- Viewer ---------- */
+let renderer, scene, camera, pivot, mesh, dist=100, rotX=-0.5, rotY=0.6, auto=true;
+function initViewer(){
+  if(renderer || !window.THREE) return !!renderer;
+  const box=$('viewer');
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  box.prepend(renderer.domElement);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(35,1,0.1,10000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x888888,0.9));
+  const d=new THREE.DirectionalLight(0xffffff,0.7); d.position.set(1,2,1.5); scene.add(d);
+  const d2=new THREE.DirectionalLight(0xffffff,0.25); d2.position.set(-1,-0.5,-1); scene.add(d2);
+  pivot=new THREE.Group(); scene.add(pivot);
+  const c=renderer.domElement; let drag=null;
+  c.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY]; auto=false; setView(null); c.setPointerCapture(e.pointerId);});
+  c.addEventListener('pointermove',e=>{ if(!drag) return; rotY+=(e.clientX-drag[0])*0.01; rotX+=(e.clientY-drag[1])*0.01; rotX=Math.max(-1.57,Math.min(1.57,rotX)); drag=[e.clientX,e.clientY];});
+  c.addEventListener('pointerup',()=>drag=null);
+  c.addEventListener('wheel',e=>{e.preventDefault(); dist*=e.deltaY>0?1.1:0.9;},{passive:false});
+  new ResizeObserver(resize).observe(box); resize();
+  (function loop(){ requestAnimationFrame(loop); if(auto) rotY+=0.006;
+    pivot.rotation.set(rotX,rotY,0); camera.position.set(0,0,dist); camera.lookAt(0,0,0); renderer.render(scene,camera);})();
+  return true;
+}
+function resize(){ const b=$('viewer'); renderer.setSize(b.clientWidth,b.clientHeight); camera.aspect=b.clientWidth/b.clientHeight; camera.updateProjectionMatrix(); }
+const VIEWS = { '3d':[-0.5,0.6,true], front:[0,0,false], side:[0,-Math.PI/2,false], top:[Math.PI/2,0,false] };
+function setView(v){
+  document.querySelectorAll('#vbtns button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
+  if (v){ [rotX, rotY, auto] = VIEWS[v]; }
+}
+document.querySelectorAll('#vbtns button').forEach(b => b.onclick = () => setView(b.dataset.v));
+function showModel(positions){
+  if(!initViewer()){ $('empty').querySelector('.hint').textContent='3D preview unavailable offline — estimate still works.'; return; }
+  if(mesh){ pivot.remove(mesh); mesh.geometry.dispose(); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  g.rotateX(-Math.PI/2); g.computeVertexNormals(); g.center(); g.computeBoundingSphere();
+  mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:state.color?state.color.hex:'#cccccc',roughness:.55,metalness:.05}));
+  pivot.add(mesh); dist=g.boundingSphere.radius*3.2; setView('3d');
+  $('empty').style.display='none'; $('vtag').hidden=false; $('vbtns').hidden=false;
+}
+
+/* ---------- Loading a model ---------- */
+async function load(file){
+  if(file.size>50*1024*1024){ alertBox('That file is over 50 MB. Send it to us on WhatsApp or email instead.'); return; }
+  if(!/\.(stl|obj)$/i.test(file.name)){ alertBox('Please choose an STL or OBJ file.'); return; }
+  const buf=await file.arrayBuffer();
+  const p=/\.obj$/i.test(file.name)?parseOBJ(buf):parseSTL(buf);
+  if(!p.length){ alertBox('Couldn\'t read that file — is it a valid STL or OBJ?'); return; }
+  setModel(file, file.name, p);
+}
+function setModel(file,name,p){
+  state.file=file; state.fileName=name; state.positions=p; state.scale=1;
+  remeasure(); showModel(p);
+  $('fileName').textContent=name;
+  $('fileRow').classList.add('show'); $('drop').style.display='none';
+}
+function remeasure(){
+  state.model=measure(state.positions, state.scale);
+  const mb = state.file ? (state.file.size/1024/1024).toFixed(2)+' MB · ' : '';
+  $('fileMeta').textContent=mb+state.model.tris.toLocaleString()+' triangles';
+  checks(); update();
+}
+function checks(){
+  const s=state.model.size, longest=Math.max(...s);
+  // Very small model: probably drawn in inches
+  $('warnInches').classList.toggle('show', state.scale===1 && longest < 8);
+  $('wiSize').textContent = s.map(x=>x.toFixed(1)).join(' × ');
+  $('warnInchesOn').classList.toggle('show', state.scale!==1);
+  // Too big for the largest printer (allowing the part to be turned any way)
+  const box=[PRICING?.max_x_mm, PRICING?.max_y_mm, PRICING?.max_z_mm].map(Number);
+  const fits = !PRICING || [...s].sort((a,b)=>a-b).every((v,i)=>v <= [...box].sort((a,b)=>a-b)[i]);
+  $('warnBig').classList.toggle('show', !fits);
+  $('wbMax').textContent = box.join(' × ');
+}
+$('useInches').onclick=()=>{ state.scale=25.4; remeasure(); };
+$('undoInches').onclick=()=>{ state.scale=1; remeasure(); };
+function alertBox(msg){ $('fileRow').classList.add('show'); $('fileName').textContent=msg; $('fileMeta').textContent=''; }
+$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+$('replace').onclick=()=>$('file').click();
+const drop=$('drop');
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>e.dataTransfer.files[0]&&load(e.dataTransfer.files[0]));
+$('sample').onclick=()=>{
+  if(!window.THREE){ alertBox('Sample needs internet for the 3D library.'); return; }
+  const g=new THREE.TorusKnotGeometry(18,6,160,24).toNonIndexed(); g.rotateX(Math.PI/2);
+  const p=g.attributes.position.array.slice();
+  setModel(null,'sample-knot.stl',p);
+};
+
+/* ---------- Estimate ---------- */
+let quote = null;
+function update(){
+  $('infillVal').textContent=state.infill+'%';
+  $('colorName').textContent= state.color ? '· '+state.color.name : '';
+  if(mesh && state.color) mesh.material.color.set(state.color.hex);
+  if(!PRICING) return;
+  $('qDel').textContent=state.del.fee?money(state.del.fee):'Free';
+  const m=state.model;
+  if(!m){ quote=null; $('place').disabled=true; return; }
+  // shell + infill approximation of how much plastic the part uses
+  const fill = 0.30 + 0.70*(state.infill/100);
+  const grams = m.cm3*state.mat.density*fill*state.qty;
+  const hours = grams/Number(PRICING.grams_per_hour);
+  const mat = grams*state.mat.price_per_gram, mach = hours*PRICING.machine_per_hour, base = PRICING.base_fee;
+  const sub = mat+mach+base, topUp = Math.max(0, PRICING.min_order - sub);
+  const total = sub + topUp + state.del.fee;
+  quote = {grams, hours, total:Math.round(total/100)*100};
+  $('sSize').textContent=m.size.map(x=>x.toFixed(0)).join(' × ');
+  $('sVol').textContent=m.cm3.toFixed(1)+' cm³';
+  $('sWeight').textContent=grams.toFixed(0)+' g';
+  $('sTime').textContent= hours<1? Math.round(hours*60)+' min' : Math.floor(hours)+' h '+Math.round(hours%1*60)+' m';
+  $('qGrams').textContent=grams.toFixed(0);
+  $('qMat').textContent=money(mat); $('qMach').textContent=PRICING.machine_per_hour?money(mach):'—'; $('qHand').textContent=money(base);
+  $('qMinRow').hidden = !topUp; $('qMin').textContent = money(topUp);
+  $('qTotal').textContent=money(total);
+  const phone=$('phone').value.trim(), email=$('email').value.trim();
+  const okEmail = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const okPhone = !phone || phone.replace(/\D/g,'').length >= 9;
+  const ready = $('name').value.trim() && (phone||email) && okEmail && okPhone && state.color !== undefined;
+  $('place').disabled=!ready || submitting;
+  $('placeHint').textContent= !okEmail ? 'Check your email address' : !okPhone ? 'Check your phone number' :
+    ready ? 'No payment now — we confirm the price first' : 'Add your name and phone or email';
+}
+['name','phone','email'].forEach(id=>$(id).addEventListener('input',update));
+
+/* ---------- Place the order ---------- */
+let submitting = false;
+$('place').onclick = async () => {
+  if (submitting || !quote) return;
+  submitting = true; $('place').disabled = true; $('placeErr').textContent = '';
+  try {
+    // 1. Upload the model file
+    $('place').textContent = 'Uploading your model…';
+    const blob = state.file || toSTL(state.positions);
+    const ext = /\.obj$/i.test(state.fileName) ? 'obj' : 'stl';
+    const path = `incoming/${crypto.randomUUID()}.${ext}`;
+    const up = await sb.storage.from('stl-uploads').upload(path, blob, { contentType:'application/octet-stream', upsert:false });
+    if (up.error) throw new Error('Upload failed: ' + up.error.message);
+
+    // 2. Create the order
+    $('place').textContent = 'Sending your order…';
+    const notes = [$('notes').value.trim(),
+                   state.scale !== 1 ? '[Customer says the model is in inches — scaled ×25.4 for the estimate]' : '',
+                   $('warnBig').classList.contains('show') ? '[Bigger than the largest printer]' : '',
+                   !state.color ? '[No colour in stock was available to choose]' : ''].filter(Boolean).join('\n');
+    const { data, error } = await sb.rpc('place_order', {
+      p_name: $('name').value.trim(), p_phone: $('phone').value.trim(), p_email: $('email').value.trim(),
+      p_file_path: path, p_file_name: state.fileName.slice(0,200), p_file_bytes: blob.size,
+      p_material: state.mat.id, p_colour: state.color ? state.color.name : '—',
+      p_infill: state.infill, p_qty: state.qty, p_delivery: state.del.name,
+      p_size_mm: state.model.size.map(x=>x.toFixed(0)).join(' × '),
+      p_grams_est: Math.round(quote.grams*10)/10, p_hours_est: Math.round(quote.hours*100)/100,
+      p_estimate: quote.total, p_notes: notes.slice(0,1000)
+    });
+    if (error) throw new Error(error.message);
+    const { order_id, order_token } = data[0];
+    showConfirmation(order_id, order_token);
+  } catch (e) {
+    console.error(e);
+    $('placeErr').textContent = "Sorry, your order didn't go through: " + e.message + '. Please try again.';
+    $('place').textContent = 'Request final quote';
+    submitting = false; update();
+  }
+};
+function showConfirmation(id, token){
+  const link = `${SITE.SITE_URL}/track.html?o=${encodeURIComponent(id)}&t=${token}`;
+  $('orderId').textContent = id; $('cRef').textContent = id; $('cMomo').textContent = SITE.MOMO;
+  $('cContact').textContent = $('phone').value.trim() || $('email').value.trim();
+  $('trackLink').value = link; $('openTrack').href = link;
+  $('cKeep').textContent = `For your privacy, your model file is deleted ${SITE.KEEP_FILES_DAYS} days after your order is delivered.`;
+  $('orderView').style.display='none'; document.querySelector('.intro').style.display='none';
+  $('confirm').classList.add('show'); scrollTo({top:0,behavior:'smooth'});
+  try { localStorage.setItem('lastOrder', JSON.stringify({id, link, at:Date.now()})); } catch {}
+}
+$('copyLink').onclick = async () => {
+  try { await navigator.clipboard.writeText($('trackLink').value); $('copyLink').textContent = 'Copied'; }
+  catch { $('trackLink').select(); }
+};
+$('again').onclick=()=>location.reload();
+
+loadSettings();
+</script>
+</body>
+</html>
