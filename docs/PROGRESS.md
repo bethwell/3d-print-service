@@ -64,6 +64,10 @@ Last updated: 16 Dec 2026 (afternoon)
 - Show the customer account and payment status (amount, mode, transaction) on each order.
 - WhatsApp quote message: point to the Pay button instead of "we'll send you how to pay".
 
+### D. Web address (decide before launch)
+- The site lives at bethwell.github.io/3d-print-service, which shows the GitHub name and repo in every address. Owner chose to leave it while testing (17 Dec); repo stays public.
+- Options when ready: own domain on GitHub Pages (e.g. makerkraft.me, also lets emails come from @makerkraft once verified in Brevo); or Cloudflare Pages (makerkraft.pages.dev, repo can be private); or both. When it changes: update `SITE_URL` in config.js, Supabase Site URL + Redirect URLs, and the Brevo sender if the domain is verified.
+
 ## Needed from owner
 - [x] Admin login created and added to the admins list (16 Dec 2026)
 - [ ] Turn off public sign-ups (Supabase > Authentication > Sign In / Providers)
