@@ -91,6 +91,28 @@
   .btn.danger{background:none;color:var(--bad);padding:9px 6px}
   .drow{display:grid;grid-template-columns:1.4fr .8fr 1.4fr auto auto auto;gap:8px;align-items:center;margin-bottom:8px}
   .drow.add{grid-template-columns:1.4fr .8fr 1.4fr auto;margin-top:6px}
+  /* Builds tracker */
+  .build{margin-bottom:12px}
+  .bhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .btitle{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:17px;flex:1;min-width:200px}
+  .bstat{width:auto;padding:5px 8px;font-size:13px;font-weight:600}
+  .bstat.Idea{color:var(--muted)} .bstat.Building{color:#b45309} .bstat.Testing{color:#7a3fc0}
+  .bstat.Ready{color:#2f5fc0} .bstat.Live{color:var(--ok)}
+  .bmeta{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .bar2{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+  .bar2 i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .build.live .bar2 i{background:var(--ok)}
+  .steps{list-style:none;padding:0;margin:6px 0 0}
+  .steps li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px}
+  .steps li.done span{color:var(--muted);text-decoration:line-through}
+  .steps input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex:none}
+  .steps .x{border:0;background:none;color:var(--muted);cursor:pointer;margin-left:auto;font-size:15px;opacity:.6}
+  .addstep{display:flex;gap:6px;margin-top:6px}
+  .addstep input{flex:1;padding:6px 10px;font-size:13.5px}
+  .bnotes{margin-top:8px;font-size:13.5px}
+  .bnote{font-size:13.5px;color:var(--muted);margin:8px 0 0;white-space:pre-wrap}
+  .bfoot{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  details.bmore summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:6px}
   .addbox{margin-top:6px} .addbox summary{cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0}
   @media (max-width:720px){
     .mhead{grid-template-columns:1fr 1fr} .mhead .mid{grid-column:1/-1}
@@ -112,6 +134,7 @@
     <nav class="views" id="views" hidden>
       <button type="button" class="tab" data-view="orders" aria-pressed="true">Orders</button>
       <button type="button" class="tab" data-view="settings" aria-pressed="false">Settings</button>
+      <button type="button" class="tab" data-view="builds" aria-pressed="false">🧪 Builds</button>
     </nav>
     <div class="spacer"></div>
     <span class="hint" id="who" hidden></span>
@@ -189,6 +212,27 @@
       <span class="saved" id="ndMsg"></span>
     </div>
   </section>
+
+  <!-- Builds tracker -->
+  <section id="builds" hidden>
+    <div class="tools">
+      <div class="tabs" id="bTabs"></div>
+      <div class="spacer"></div>
+      <button class="btn" id="bNewBtn" type="button">+ New build</button>
+    </div>
+    <div class="card sblock" id="bNew" hidden>
+      <h3>New build</h3>
+      <div class="sgrid">
+        <div><label>Title (start with an emoji if you like)</label><input class="field" id="nbTitle" maxlength="120" placeholder="e.g. 🎁 Discount codes"></div>
+        <div><label>Where</label><input class="field" id="nbWhere" maxlength="120" placeholder="e.g. test.html"></div>
+        <div><label>Status</label><select class="field" id="nbStatus"></select></div>
+      </div>
+      <label>Notes</label><textarea class="field" id="nbNotes" rows="2"></textarea>
+      <div class="actions"><button class="btn" id="nbAdd" type="button">Add build</button><button class="btn ghost" id="nbCancel" type="button">Cancel</button><span class="saved" id="nbMsg"></span></div>
+    </div>
+    <div id="bSummary" class="hint" style="margin:0 0 10px"></div>
+    <div id="bList"></div>
+  </section>
 </main>
 
 <script src="config.js"></script>
@@ -262,11 +306,11 @@ async function start(){
   }
   $('who').textContent = session.user.email; $('who').hidden = false; $('signout').hidden = false;
   $('signin').hidden = true; $('views').hidden = false;
-  $('dash').hidden = view !== 'orders'; $('settings').hidden = view !== 'settings';
+  $('dash').hidden = view !== 'orders'; $('settings').hidden = view !== 'settings'; $('builds').hidden = view !== 'builds';
   load();
 }
 function showSignIn(msg){
-  $('dash').hidden = true; $('settings').hidden = true; $('views').hidden = true; $('who').hidden = true; $('signout').hidden = true;
+  $('dash').hidden = true; $('settings').hidden = true; $('builds').hidden = true; $('views').hidden = true; $('who').hidden = true; $('signout').hidden = true;
   $('signin').hidden = false; $('signinErr').textContent = msg || '';
 }
 $('signinForm').onsubmit = async e => {
@@ -406,8 +450,9 @@ let view = 'orders';
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   view = b.dataset.view;
   document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('dash').hidden = view !== 'orders'; $('settings').hidden = view !== 'settings';
+  $('dash').hidden = view !== 'orders'; $('settings').hidden = view !== 'settings'; $('builds').hidden = view !== 'builds';
   if (view === 'settings') loadSettings();
+  if (view === 'builds') loadBuilds();
 });
 
 /* ---------- Settings ---------- */
@@ -550,6 +595,120 @@ $('addDelivery').onclick = async () => {
   const { error } = await sb.from('delivery_areas').insert({ name, fee:Math.round(fee), note:$('ndNote').value.trim(), sort });
   if (error) return flash($('ndMsg'), error.code==='23505' ? `${name} is already on the list.` : error.message, true);
   ['ndName','ndFee','ndNote'].forEach(i => $(i).value=''); flash($('ndMsg'), 'Added ✓'); loadSettings();
+};
+
+
+/* ---------- Builds tracker (🧪 Builds tab, table public.builds) ---------- */
+const BSTATUS = ['Idea','Building','Testing','Ready to go live','Live'];
+const B_RANK = { 'Building':0, 'Testing':1, 'Ready to go live':2, 'Idea':3, 'Live':4 };   // order on screen: in progress first, live last
+let BUILDS = [], bTab = 'open';
+const B_TABS = [
+  {id:'open', label:'Not live yet', match:b => b.status !== 'Live'},
+  ...BSTATUS.map(st => ({id:st, label:st, match:b => b.status === st})),
+  {id:'all', label:'All', match:() => true},
+];
+$('nbStatus').innerHTML = BSTATUS.map(st => `<option>${st}</option>`).join('');
+
+async function loadBuilds(){
+  const { data, error } = await sb.from('builds').select('*').order('sort').order('id');
+  if (error){ $('bList').innerHTML = `<div class="card empty">Couldn't load builds: ${esc(error.message)}</div>`; return; }
+  BUILDS = data.map(x => ({ ...x, checks: Array.isArray(x.checks) ? x.checks : [] })); renderBuilds();
+}
+function bProgress(b){ const n = b.checks.length, d = b.checks.filter(c => c.d).length; return { n, d, pct: n ? Math.round(d*100/n) : (b.status === 'Live' ? 100 : 0) }; }
+function renderBuilds(){
+  // tabs with counts
+  $('bTabs').innerHTML = '';
+  B_TABS.forEach(t => {
+    const n = BUILDS.filter(t.match).length;
+    if (!n && !['open','all'].includes(t.id) && t.id !== bTab) return;
+    const btn = document.createElement('button'); btn.className = 'tab'; btn.type = 'button';
+    btn.setAttribute('aria-pressed', t.id === bTab); btn.innerHTML = `${t.label}<span class="n">${n}</span>`;
+    btn.onclick = () => { bTab = t.id; renderBuilds(); };
+    $('bTabs').appendChild(btn);
+  });
+  const counts = BSTATUS.map(st => `${BUILDS.filter(b => b.status === st).length} ${st.toLowerCase()}`).join(' · ');
+  $('bSummary').textContent = `${BUILDS.length} builds: ${counts}`;
+  const list = BUILDS.filter(B_TABS.find(t => t.id === bTab).match)
+    .sort((a,b) => (B_RANK[a.status] - B_RANK[b.status]) || (a.sort - b.sort));
+  if (!list.length){ $('bList').innerHTML = '<div class="card empty">Nothing here.</div>'; return; }
+  $('bList').innerHTML = list.map(b => {
+    const p = bProgress(b);
+    return `<article class="card build ${b.status==='Live'?'live':''}" data-b="${b.id}">
+      <div class="bhead">
+        <div class="btitle">${esc(b.title)}</div>
+        <select class="field bstat ${esc(b.status.split(' ')[0])}" data-k="status">${BSTATUS.map(st => `<option ${st===b.status?'selected':''}>${st}</option>`).join('')}</select>
+      </div>
+      <div class="bmeta">${b.location ? esc(b.location) + ' · ' : ''}${b.started ? 'started ' + new Date(b.started).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' · ' : ''}${p.n ? `${p.d} of ${p.n} steps` : 'no steps yet'}</div>
+      <div class="bar2"><i style="width:${p.pct}%"></i></div>
+      <ul class="steps">${b.checks.map((c,i) => `<li class="${c.d?'done':''}"><input type="checkbox" data-i="${i}" ${c.d?'checked':''}><span>${esc(c.t)}</span><button class="x" data-del="${i}" title="Remove step">×</button></li>`).join('')}</ul>
+      <div class="addstep"><input class="field" placeholder="Add a step…" maxlength="200" data-new><button class="btn ghost sm" data-add type="button">Add</button></div>
+      ${b.notes ? `<p class="bnote">${esc(b.notes)}</p>` : ''}
+      <details class="bmore"><summary>✏️ Edit notes &amp; details</summary>
+        <textarea class="field bnotes" rows="3" data-k="notes">${esc(b.notes)}</textarea>
+        <div class="sgrid">
+          <div><label>Title</label><input class="field" data-k="title" value="${esc(b.title)}" maxlength="120"></div>
+          <div><label>Where</label><input class="field" data-k="location" value="${esc(b.location)}" maxlength="120"></div>
+          <div><label>Started</label><input class="field" type="date" data-k="started" value="${esc(b.started || '')}"></div>
+        </div>
+        <div class="bfoot"><button class="btn sm" data-save type="button">Save details</button><button class="btn danger sm" data-remove type="button">Delete build</button></div>
+      </details>
+      <span class="saved" data-msg></span>
+    </article>`;
+  }).join('');
+  document.querySelectorAll('.build').forEach(wireBuild);
+}
+async function saveBuild(b, patch, msg){
+  const { data, error } = await sb.from('builds').update(patch).eq('id', b.id).select().single();
+  if (error){ flash(msg, error.message, true); return false; }
+  Object.assign(b, data); return true;
+}
+function wireBuild(el){
+  const b = BUILDS.find(x => x.id == el.dataset.b), msg = el.querySelector('[data-msg]');
+  el.querySelector('[data-k=status]').onchange = async e => {
+    const patch = { status: e.target.value };
+    if (!b.started && e.target.value !== 'Idea') patch.started = new Date().toISOString().slice(0,10);
+    if (await saveBuild(b, patch, msg)) renderBuilds();
+  };
+  el.querySelectorAll('.steps input[type=checkbox]').forEach(cb => cb.onchange = async () => {
+    const checks = b.checks.map((c,i) => i == cb.dataset.i ? { ...c, d: cb.checked } : c);
+    if (await saveBuild(b, { checks }, msg)) renderBuilds();
+  });
+  el.querySelectorAll('[data-del]').forEach(x => x.onclick = async () => {
+    const c = b.checks[x.dataset.del];
+    if (!confirm(`Remove the step "${c.t}"?`)) return;
+    if (await saveBuild(b, { checks: b.checks.filter((_,i) => i != x.dataset.del) }, msg)) renderBuilds();
+  });
+  const addStep = async () => {
+    const inp = el.querySelector('[data-new]'), t = inp.value.trim();
+    if (!t) return;
+    if (await saveBuild(b, { checks: [...b.checks, { t, d:false }] }, msg)) renderBuilds();
+  };
+  el.querySelector('[data-add]').onclick = addStep;
+  el.querySelector('[data-new]').onkeydown = e => { if (e.key === 'Enter') addStep(); };
+  el.querySelector('[data-save]').onclick = async () => {
+    const get = k => el.querySelector(`[data-k=${k}]`).value;
+    if (!get('title').trim()) return flash(msg, 'A build needs a title.', true);
+    if (await saveBuild(b, { title:get('title').trim(), location:get('location').trim(), notes:get('notes'), started:get('started') || null }, msg)){
+      renderBuilds(); flash(document.querySelector(`[data-b="${b.id}"] [data-msg]`), 'Saved ✓');
+    }
+  };
+  el.querySelector('[data-remove]').onclick = async () => {
+    if (!confirm(`Delete the build "${b.title}"? This can't be undone.`)) return;
+    const { error } = await sb.from('builds').delete().eq('id', b.id);
+    if (error) return flash(msg, error.message, true);
+    BUILDS = BUILDS.filter(x => x !== b); renderBuilds();
+  };
+}
+$('bNewBtn').onclick = () => { $('bNew').hidden = false; $('nbTitle').focus(); };
+$('nbCancel').onclick = () => { $('bNew').hidden = true; };
+$('nbAdd').onclick = async () => {
+  const title = $('nbTitle').value.trim();
+  if (!title) return flash($('nbMsg'), 'Type a title.', true);
+  const status = $('nbStatus').value;
+  const { error } = await sb.from('builds').insert({ title, location:$('nbWhere').value.trim(), status, notes:$('nbNotes').value,
+    started: status === 'Idea' ? null : new Date().toISOString().slice(0,10), sort: Math.max(0, ...BUILDS.map(x => x.sort)) + 10 });
+  if (error) return flash($('nbMsg'), error.message, true);
+  ['nbTitle','nbWhere','nbNotes'].forEach(i => $(i).value = ''); $('bNew').hidden = true; loadBuilds();
 };
 
 $('search').oninput = render;

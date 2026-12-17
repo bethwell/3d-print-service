@@ -3,6 +3,8 @@
 Goal: automate the order flow with a lean, near-zero-cost platform.
 Last updated: 16 Dec 2026 (afternoon)
 
+> **Day-to-day tracking now lives in the admin page › 🧪 Builds tab** (17 Dec 2026): each build's status and checklist. This file keeps the decisions, history and detailed plans behind them.
+
 ## Decisions made
 - Payment: manual — we confirm the price, then the customer pays. Payment method on hold while the owner chooses a payment processor (16 Dec)
 - Pricing: instant estimate on the site, owner approves before printing
@@ -90,7 +92,7 @@ Last updated: 16 Dec 2026 (afternoon)
 
 ## Needed from owner
 - [x] Admin login created and added to the admins list (16 Dec 2026)
-- [ ] Turn off public sign-ups (Supabase > Authentication > Sign In / Providers)
+- [x] ~~Turn off public sign-ups~~ — no longer wanted: sign-ups must stay ON for customer accounts (17 Dec)
 - [ ] Real prices, colours in stock and delivery areas/fees — enter them yourself in admin.html > Settings once signed in
 - [x] Business name: Maker Kraft · shop WhatsApp: +256 755 051101 (in config.js, 16 Dec)
 - [ ] Payment: owner is choosing a payment processor. Until then no payment details are shown (PAY_INFO empty in config.js)
@@ -104,7 +106,7 @@ Last updated: 16 Dec 2026 (afternoon)
 ## Later / nice to have
 - Downloadable receipt once an order is Paid
 - Limit how many orders one visitor can place per hour (spam protection)
-- Online mobile-money payment (Flutterwave or Pesapal)
+- Online mobile-money payment — now planned with Nylon Pay (see B)
 - Automatic WhatsApp/SMS notifications
 - Exact quotes via server-side slicing
 - Discount codes, bulk pricing

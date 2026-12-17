@@ -65,6 +65,8 @@ All database changes are saved as SQL files in `supabase/migrations/`, in the or
 
 **`admins`** — the Supabase user IDs allowed into `admin.html`.
 
+**`builds`** — the Builds tracker (section 4.5): `title`, `location`, `status` (Idea / Building / Testing / Ready to go live / Live), `started`, `notes`, `checks` (a list of `{ "t": "step", "d": true/false }`), `sort`, `updated_at`. Admins only.
+
 **`customers`** — one row per login (made automatically at sign-up by the trigger `on_auth_user_created` → `private.handle_new_user`): `id` (= the login's user id), `name`, `phone`, `email` (kept in step with the login email by `on_auth_user_email_changed`), `created_at`. Customers can read and change their own `name` and `phone` only; admins can read all. The owner's admin login also has a row here.
 
 **Price settings** (edited in admin.html › Settings; the order page will read them):
@@ -132,6 +134,19 @@ Switch between **Orders** and **Settings** at the top of the admin page.
 - **Delivery options:** one row per area with its fee. Untick **On** to hide one for a while.
 
 Changes only affect new quotes. Existing orders keep the estimate and final price they already have.
+
+## 4.5 🧪 Builds tab (pending builds tracker)
+
+The admin page's third tab lists every feature that isn't live yet — the same idea as the MiniMakers Builds tracker, but **saved in the database (table `builds`)**, so it's the same on your phone and PC and nothing needs copying into the code.
+
+- Each build has a title (start it with an emoji), where it lives, a **status** — `Idea` → `Building` → `Testing` → `Ready to go live` → `Live` — a start date, notes and a **checklist of steps** with a progress bar.
+- **Tick a step** and it saves immediately. **Add a step** in the box under the list (Enter or Add). **×** removes a step.
+- **Change the status** with the drop-down on the card; moving a build out of Idea fills in today as its start date if it has none.
+- **✏️ Edit notes & details** opens notes, title, where and start date, with **Save details** and **Delete build**.
+- **+ New build** adds one. Tabs filter by status (**Not live yet** is everything except Live).
+- Order on screen: Building, Testing, Ready to go live, Idea, then Live.
+- Only admins can see or change builds (security rules on `builds`).
+- `docs/PROGRESS.md` still records decisions and history; the Builds tab is the day-to-day checklist. When a build goes live, tick its steps, set it to Live, and add a line to the change log (section 9).
 
 ## 4.4 Wording of WhatsApp messages
 
@@ -207,3 +222,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 | 17 Dec 2026 | Order page: warning when signed in with the admin account; confirmation no longer shows the tracking link (Copy tracking link button instead). Test orders PP-1003–PP-1005 were placed by the owner while signed in as admin. |
 | 17 Dec 2026 | **Held orders at sign-up**: a new customer's order is saved online right after Create account (status `awaiting_email`, file in `pending/<user id>/`) and released to the shop when they confirm their email on any device; confirmation link now lands on My orders (`account.html?confirmed=1`). Order page shows a banner of the customer's orders in progress. Admin: Awaiting email status/tab, readable status names. Tracking page handles held orders. Migrations `20261217_005_held_orders.sql`, `20261217_006_allow_pending_files.sql`. |
 | 17 Dec 2026 | Decision: the unused email-code screen in `customer-auth.js` is kept for future use (how to switch it on: section 5.5). |
+| 17 Dec 2026 | **🧪 Builds tab** in the admin page: pending builds tracker saved in the database (table `builds`, admins only), filled with 17 builds from the progress notes. Migration `20261217_007_builds_tracker.sql`. |
