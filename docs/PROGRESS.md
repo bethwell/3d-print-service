@@ -63,6 +63,10 @@ Last updated: 16 Dec 2026 (afternoon)
 - Owner steps (Claude never handles keys): paste `NYLONPAY_API_KEY`, `NYLONPAY_API_SECRET`, `NYLONPAY_WEBHOOK_SECRET`, `NYLONPAY_MODE` = `test` into Supabase › Edge Functions › Secrets for project "3D Print Service".
 - Until then: `PAY_INFO` stays empty in config.js and no payment details are shown.
 
+### C0. Customers tab in the admin page (owner asked 17 Dec — later)
+- List customer accounts (name, phone, email, joined, confirmed or not, number of orders) with their orders, and **Delete account** for test or spam sign-ups (never the admin account). Deleting removes the login and profile; their orders stay, without an account.
+- Until then: delete a test account in Supabase › Authentication › Users, or ask Claude. (17 Dec: test account minimakersug@gmail.com deleted on request.)
+
 ### C. Admin page updates (with A and B)
 - Show the customer account and payment status (amount, mode, transaction) on each order.
 - WhatsApp quote message: point to the Pay button instead of "we'll send you how to pay".
