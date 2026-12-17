@@ -44,8 +44,9 @@ Last updated: 16 Dec 2026 (afternoon)
 - Done: estimate without an account; sign in / create account (email + password) when placing an order; model kept while the customer confirms their email; My orders page (`account.html`) with Track and Order again; My details; forgot / change password; admin shows the account on each order. See the maintainer guide, sections 2, 3, 5.1, 5.4, 5.5.
 - Order again reuses the stored model until it is deleted 30 days after delivery, then asks for the file again.
 - **Owner steps still needed before real customers can sign up:**
-  - [ ] Supabase › Authentication › URL Configuration: Site URL `https://bethwell.github.io/3d-print-service`, Redirect URLs `https://bethwell.github.io/3d-print-service/**`
-  - [ ] Supabase › Authentication › Emails › SMTP Settings: connect Brevo (same details as MiniMakers)
+  - [x] Supabase › Authentication › URL Configuration: Site URL and Redirect URLs set (17 Dec)
+  - [x] Brevo SMTP connected (17 Dec) — shared with MiniMakers, sender no-reply@minimakers.me named "Maker Kraft", 30 emails/hour. Recovery email to owner delivered.
+  - [ ] Later: own domain (e.g. makerkraft.me) verified in Brevo, then switch the sender email
   - [ ] Keep "Allow new users to sign up" and "Confirm email" ON
   - [ ] Test: create a customer account on test.html with a second email address, confirm it, place an order, check My orders and Order again
 - Optional: Supabase › Authentication › Password security › turn on leaked-password protection (blocks passwords known from data breaches; may need a paid Supabase plan).
