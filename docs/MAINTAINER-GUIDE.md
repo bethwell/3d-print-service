@@ -21,7 +21,9 @@ This guide is for anyone looking after the 3D print service order site, even if 
 The site is **static** (HTML, CSS and JavaScript only). Everything that has to be stored lives in **Supabase**:
 
 1. Anyone can upload an STL/OBJ on the order page and get an instant estimate — **no account needed**.
-2. To **place the order** the customer signs in or creates a free account (email + password). The file goes into the private storage bucket `stl-uploads`, in the customer's own folder `incoming/<their user id>/`.
+2. To **place the order** the customer signs in or creates a free account (email + password).
+   - **Existing customer (signs in):** the file goes into the private storage bucket `stl-uploads`, in their own folder `incoming/<user id>/`, and the order is created at once (step 3).
+   - **New customer (creates an account):** the order is **held** straight away — the file goes into `pending/<new user id>/` and `hold_order` saves it with status **`awaiting_email`**. When they click the confirmation link in the email (on any phone or browser), the database moves it to **Received** and they land on My orders (`account.html?confirmed=1`).
 3. The page then calls the database function `place_order`, which creates the order **linked to their account** and returns its **order ID** (e.g. `PP-1003`) and a secret **token**.
 4. The customer follows their orders on **My orders** (`account.html`) and can **Order again**. The tracking link `track.html?o=ORDER_ID&t=TOKEN` also works without signing in (handy to send on WhatsApp); `track_order` only answers when ID and token match.
 5. The owner signs in to `admin.html`, sees the orders (with the customer's account), downloads files, sets the final price and status, and messages the customer on WhatsApp in one click.
@@ -50,11 +52,11 @@ All database changes are saved as SQL files in `supabase/migrations/`, in the or
 |---|---|
 | `id` | Order number, `PP-1001` upwards (sequence `order_number_seq`) |
 | `token` | Secret used in the tracking link. Never show it anywhere except that link |
-| `status` | `received` → `quoted` → `paid` → `printing` → `ready` → `delivered`, or `cancelled` |
+| `status` | `awaiting_email` (held until a new customer confirms their email) → `received` → `quoted` → `paid` → `printing` → `ready` → `delivered`, or `cancelled` |
 | `status_updated_at` | Set automatically whenever the status changes |
 | `customer_id` | The customer account that placed it (`customers.id`). Empty for orders placed before accounts (PP-1001, PP-1002) |
 | `name`, `phone`, `email` | Contact details at the time of ordering. Email is the account email |
-| `file_path`, `file_name`, `file_bytes` | Uploaded model in the `stl-uploads` bucket |
+| `file_path`, `file_name`, `file_bytes` | Uploaded model in the `stl-uploads` bucket (`incoming/<user id>/…`, or `pending/<user id>/…` for orders held at sign-up) |
 | `file_deleted_at` | When the file was cleaned up (clean-up not built yet) |
 | `material`, `colour`, `infill`, `qty`, `delivery` | What the customer chose |
 | `size_mm`, `grams_est`, `hours_est`, `estimate` | What the order page worked out. `estimate` is in UGX |
@@ -81,6 +83,9 @@ Everyone can read the settings rows that are switched on (the order page needs t
 | Function | Who can call it | What it does |
 |---|---|---|
 | `place_order(...)` | Signed-in customers only | Creates an order linked to the signed-in account. The file must be in the customer's own folder, or be the stored file of one of their earlier orders (Order again). Returns ID + token |
+| `hold_order(user_id, email, …)` | Anyone, but only for a brand-new account | Saves a new customer's order as `awaiting_email`. Refused unless that account exists, its email matches, it is **not confirmed yet**, it was created **less than an hour ago**, it has fewer than 3 held orders, and the file is in its `pending/<user id>/` folder |
+| `private.release_held_orders()` (trigger `on_auth_user_confirmed` on `auth.users`) | Runs automatically | When a customer confirms their email, their `awaiting_email` orders become `received` (with the confirmation time as the order time) |
+| `private.can_hold(user id)` | Used inside storage rules only | True for a brand-new unconfirmed account (under 1 hour old) with fewer than 3 held files |
 | `my_orders()` | Signed-in customers | That customer's own orders (no private notes), with `file_available` and `reorder_until` (30 days after delivery) |
 | `private.owns_file(path)` | Used inside storage rules only | True if the file is in the customer's folder or belongs to one of their orders |
 | `track_order(id, token)` | Anyone | Returns that order's status and price, only with the right token |
@@ -94,7 +99,7 @@ Supabase's security advisor warns that `track_order` can be called without signi
 - `admins`: only admins can read it.
 - `pricing`, `materials`, `colours`, `delivery_areas`: anyone can read rows that are switched on; only admins can read hidden rows, add, change or delete.
 - `customers`: each customer reads and edits (name, phone) only their own row; admins read all.
-- Storage bucket `stl-uploads` (private, 50 MB per file): signed-in customers can upload a new `.stl` / `.obj` only into `incoming/<their user id>/`, and download only their own files (for Order again). Admins can download or delete any file. Visitors who aren't signed in can't upload at all.
+- Storage bucket `stl-uploads` (private, 50 MB per file): signed-in customers can upload a new `.stl` / `.obj` only into `incoming/<their user id>/`, and download only their own files (for Order again). Admins can download or delete any file. Visitors who aren't signed in can upload **only** into `pending/<id>/` of an account created in the last hour that hasn't confirmed its email yet (at most 3 files) — that's the held order at sign-up. Nobody else can upload without signing in.
 
 # 4. Admin dashboard — `admin.html`
 
@@ -114,6 +119,7 @@ To remove an admin: `delete from public.admins where user_id = (select id from a
 - **WhatsApp customer** opens WhatsApp with a message that matches the status shown in the box (so set the status first). Phone numbers starting with `0` are turned into `256…`.
 - **Copy tracking link** copies the customer's private tracking link.
 - **Account** shows the email of the customer account that placed the order ("None" for orders from before accounts).
+- **Awaiting email** tab: orders held at sign-up whose customer hasn't clicked the confirmation link yet. They move to Received (and into Active) by themselves once confirmed. Not yet cleaned up automatically if never confirmed (see the progress notes).
 - **Download** gives a 2-minute download link to the customer's file.
 - The list refreshes itself every minute (not while you are typing in an order).
 
@@ -140,7 +146,9 @@ The messages are in `waMessage()` in `admin.html`. Business name, payment detail
 3. **Checks:** if the longest side is under 8 mm it asks "was it drawn in inches?" and can scale ×25.4. If the model can't fit the largest printable size from Settings (turned any way) it tells the customer it will be split into parts, printed separately and joined into one piece after printing, and still lets them order. Both are added to the order's notes.
 4. **Estimate:** plastic used = volume × density × (30% + 70% × infill) × quantity. Price = grams × price per gram + hours × machine rate + base fee, topped up to the minimum order, plus delivery. Hours = grams ÷ print speed.
 5. **Place the order.** Signed out, the button says **Sign in & place order** and opens the sign-in box on the **Create account** tab (name, WhatsApp/phone, email, password twice, "Show passwords"). Signed in, section 3 shows "Ordering as …" with name and phone filled in from their account, and the button says **Request final quote**.
-6. **Email confirmation without losing the order:** before the sign-in box opens, the model and all settings are saved in that browser (IndexedDB, key `mk-draft`, kept 3 days). The confirmation email links back to `test.html?resume=1`, which restores everything and says "Welcome back — your order is still here". The saved copy is deleted once the order is placed.
+6. **New customers — order held until the email is confirmed:** right after **Create account**, the page uploads the model to `pending/<new user id>/` and calls `hold_order`. The box then says "Your order PP-… is saved. We've emailed a link…", and the page behind it shows **Order saved — PP-…** with "Confirm your email and it goes straight to us". The confirmation link opens `account.html?confirmed=1` on whatever phone or browser it is clicked on, which shows "Your email is confirmed" and the order as Received. In the admin page held orders show as **Awaiting email** (their own tab, not in Active) until confirmed.
+   - Backup: the model and settings are also kept in the browser (IndexedDB, key `mk-draft`, 3 days) in case holding fails; `test.html` restores them when opened again in that browser. If holding fails, the box says so and asks the customer to place the order again after confirming.
+   - Signed-in customers opening the order page see a banner with their orders in progress (e.g. "PP-1006 — final quote coming soon") and a link to My orders.
 7. **Sending:** uploads the file to `stl-uploads/incoming/<user id>/…` (skipped for Order again with the stored file), then calls `place_order`. Any change to name/phone is saved back to their account. The customer sees the order number, **Go to My orders** and **Copy tracking link** (the link itself isn't shown on screen).
    - If the signed-in account is the shop's **admin** account, section 3 shows a warning ("You're signed in with the shop's admin account…") with a sign-out link. The admin page and the order page share one sign-in per browser, so signing in on `admin.html` also signs you in on `test.html`. **To test as a customer, sign out first** (or use another browser / a private window).
 8. **Order again** (`test.html?reorder=PP-1003`, from My orders): loads that order's settings and — if the file still exists — its model, priced at today's prices; it's added to the notes as "[Order again of PP-1003]" and comes in as Received for checking. If the file was deleted (30 days after delivery) it copies the settings and asks the customer to upload the file again. A material, colour or delivery option that's no longer available is pointed out.
@@ -157,7 +165,8 @@ Signed out: Sign in / Create account buttons. Signed in: "Hi <name>", **+ New or
 
 ## 5.5 Sign-in box (`customer-auth.js`)
 
-One shared box with four screens: **Sign in**, **Create account**, **Forgot password** (emails a reset link that opens `account.html`, which then asks for a new password) and **New password**. Passwords: at least 8 characters, typed twice when creating. Friendly messages for wrong password, unconfirmed email, existing account and too many tries. It exposes `window.MK` (`MK.sb` is the one Supabase connection each page uses).
+One shared box with four screens in use: **Sign in**, **Create account**, **Forgot password** (emails a reset link that opens `account.html`, which then asks for a new password) and **New password**. Passwords: at least 8 characters, typed twice when creating. Friendly messages for wrong password, unconfirmed email, existing account and too many tries. It exposes `window.MK` (`MK.sb` is the one Supabase connection each page uses). `MK.onSignupPending` (set by the order page) is called after a successful sign-up without a session, to hold the order; `MK.returnTo` is where the confirmation link should land.
+   - The file also contains an **unused "type the 6-digit code from the email" screen** (`code` mode, `verifyOtp`) from an earlier draft. Nothing opens it. It could be used later if the Supabase "Confirm signup" email template is changed to include the code (`{{ .Token }}`); otherwise it can be removed.
 
 **Supabase settings this needs (owner, in the Supabase dashboard of "3D Print Service"):**
 - Authentication › **URL Configuration** (done 17 Dec 2026): Site URL `https://bethwell.github.io/3d-print-service` and Redirect URLs `https://bethwell.github.io/3d-print-service/**` (change both when the domain is set up). Without this, confirmation and reset links open the wrong address.
@@ -196,3 +205,4 @@ Code: GitHub › Commits › open the commit › **Revert**. Database: write a n
 | 17 Dec 2026 | **Customer accounts** (test page): estimate without an account; sign in / create account (email + password) to place an order; model kept while confirming email; My orders page `account.html` with Order again; shared sign-in box `customer-auth.js`. Database: `customers` table + sign-up trigger, `orders.customer_id`, `my_orders()`, `place_order` now needs a signed-in customer, uploads only into each customer's own folder. Admin order cards show the account. Migration `20261217_004_customer_accounts.sql`. |
 | 17 Dec 2026 | Supabase email settings: Site URL / Redirect URLs set; Brevo custom SMTP (shared with MiniMakers) with sender `no-reply@minimakers.me` named "Maker Kraft"; email rate limit 30/hour. Tested with a password-recovery email to the owner. |
 | 17 Dec 2026 | Order page: warning when signed in with the admin account; confirmation no longer shows the tracking link (Copy tracking link button instead). Test orders PP-1003–PP-1005 were placed by the owner while signed in as admin. |
+| 17 Dec 2026 | **Held orders at sign-up**: a new customer's order is saved online right after Create account (status `awaiting_email`, file in `pending/<user id>/`) and released to the shop when they confirm their email on any device; confirmation link now lands on My orders (`account.html?confirmed=1`). Order page shows a banner of the customer's orders in progress. Admin: Awaiting email status/tab, readable status names. Tracking page handles held orders. Migrations `20261217_005_held_orders.sql`, `20261217_006_allow_pending_files.sql`. |

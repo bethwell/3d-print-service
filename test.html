@@ -276,7 +276,7 @@
   <!-- Confirmation -->
   <section class="card confirm" id="confirm" style="max-width:640px;margin:0 auto">
     <div class="ok"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>
-    <h2 style="margin:0 0 4px">Order received — <span id="orderId"></span></h2>
+    <h2 style="margin:0 0 4px"><span id="cTitle">Order received</span> — <span id="orderId"></span></h2>
     <p class="hint" style="margin:0;font-size:14px">We'll check your model and send the final price to <b id="cContact"></b>. You can follow it any time in <b>My orders</b>.</p>
     <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
       <a class="btn" id="openTrack" href="account.html" style="text-decoration:none">Go to My orders</a>
@@ -545,6 +545,13 @@ $('place').onclick = async () => {
   }
   placeOrder();
 };
+function orderNotes(){
+  return [$('notes').value.trim(),
+          state.reorderOf ? `[Order again of ${state.reorderOf}]` : '',
+          state.scale !== 1 ? '[Customer says the model is in inches — scaled ×25.4 for the estimate]' : '',
+          $('warnBig').classList.contains('show') ? '[Bigger than the largest printer — to be split into parts and joined after printing]' : '',
+          !state.color ? '[No colour in stock was available to choose]' : ''].filter(Boolean).join('\n');
+}
 function readyToPlace(){ return quote && $('name').value.trim() && $('phone').value.replace(/\D/g,'').length >= 9; }
 async function placeOrder(){
   if (submitting || !quote) return;
@@ -565,11 +572,7 @@ async function placeOrder(){
 
     // 2. Create the order (linked to the signed-in account by the database)
     $('place').textContent = 'Sending your order…';
-    const notes = [$('notes').value.trim(),
-                   state.reorderOf ? `[Order again of ${state.reorderOf}]` : '',
-                   state.scale !== 1 ? '[Customer says the model is in inches — scaled ×25.4 for the estimate]' : '',
-                   $('warnBig').classList.contains('show') ? '[Bigger than the largest printer — to be split into parts and joined after printing]' : '',
-                   !state.color ? '[No colour in stock was available to choose]' : ''].filter(Boolean).join('\n');
+    const notes = orderNotes();
     const { data, error } = await sb.rpc('place_order', {
       p_name: $('name').value.trim(), p_phone: $('phone').value.trim(), p_email: '',
       p_file_path: path, p_file_name: state.fileName.slice(0,200), p_file_bytes: size,
@@ -649,8 +652,47 @@ async function saveDraft(){
     del: state.del.name, notes: $('notes').value, existingPath: state.existingPath, reorderOf: state.reorderOf });
 }
 function clearDraft(){ kv('delete'); }
-MK.onSignupPending = () => {};   // tells the sign-up box to say "your order will be waiting"
-MK.returnTo = SITE.SITE_URL + '/test.html?resume=1';
+/* Brand-new account (email not confirmed yet): upload the model into pending/<new user id>/ and hold the
+   order online. Clicking the confirmation link (on any device) releases it to the shop — see hold_order. */
+MK.onSignupPending = async ({ userId, email }) => {
+  if (!quote || !state.positions) return null;
+  let path = state.existingPath, size = state.file ? state.file.size : null;
+  if (!path){
+    const blob = state.file || toSTL(state.positions);
+    size = blob.size;
+    const ext = /\.obj$/i.test(state.fileName) ? 'obj' : 'stl';
+    path = `pending/${userId}/${crypto.randomUUID()}.${ext}`;
+    const up = await sb.storage.from('stl-uploads').upload(path, blob, { contentType:'application/octet-stream', upsert:false });
+    if (up.error) throw new Error('upload failed: ' + up.error.message);
+  }
+  const { data, error } = await sb.rpc('hold_order', {
+    p_user_id: userId, p_email: email,
+    p_name: $('mkName').value.trim(), p_phone: $('mkPhone').value.trim(),
+    p_file_path: path, p_file_name: state.fileName.slice(0,200), p_file_bytes: size,
+    p_material: state.mat.id, p_colour: state.color ? state.color.name : '—',
+    p_infill: state.infill, p_qty: state.qty, p_delivery: state.del.name,
+    p_size_mm: state.model.size.map(x=>x.toFixed(0)).join(' × '),
+    p_grams_est: Math.round(quote.grams*10)/10, p_hours_est: Math.round(quote.hours*100)/100,
+    p_estimate: quote.total, p_notes: orderNotes().slice(0,1000)
+  });
+  if (error) throw new Error(error.message);
+  const id = data[0].order_id;
+  clearDraft();
+  showHeld(id, email);
+  return { id };
+};
+MK.returnTo = SITE.SITE_URL + '/account.html?confirmed=1';   // confirmation link lands on My orders
+
+function showHeld(id, email){
+  $('orderId').textContent = id;
+  $('confirm').querySelector('.hint').innerHTML = `Your order is saved. <b>Confirm your email</b> — click the link we sent to <b>${esc(email)}</b> — and it goes straight to us. You'll then see it in My orders.`;
+  $('cNext').innerHTML = `<b>Next:</b> after you confirm your email we check your model and send you the final price. Please don't pay anything before you get the final price.`;
+  $('cKeep').textContent = `For your privacy, your model file is deleted ${SITE.KEEP_FILES_DAYS} days after your order is delivered.`;
+  $('cTitle').textContent = 'Order saved';
+  $('copyLink').style.display = 'none';
+  $('orderView').style.display='none'; document.querySelector('.intro').style.display='none';
+  $('confirm').classList.add('show');
+}
 
 /* Apply saved or reordered settings to the page */
 function applySettings(o){
@@ -711,6 +753,19 @@ async function startReorder(id){
   showBanner(`<b>Ordering ${esc(o.id)} again.</b> We've copied your settings, but the model file has been deleted (we keep files ${SITE.KEEP_FILES_DAYS} days after delivery). Please upload <b>${esc(o.file_name || 'the file')}</b> again.`);
 }
 
+/* Signed-in customer: show their orders in progress at the top of the page */
+const STATUS_TEXT = { awaiting_email:'waiting for you to confirm your email', received:'final quote coming soon',
+  quoted:'final price ready', paid:'paid — in the print queue', printing:'printing now', ready:'ready' };
+async function showCurrentOrders(){
+  if (!MK.session) return;
+  const { data } = await sb.rpc('my_orders');
+  const open = (data || []).filter(o => STATUS_TEXT[o.status]);
+  if (!open.length) return;
+  showBanner(`<b>Your current ${open.length === 1 ? 'order' : 'orders'}:</b> ` +
+    open.slice(0,3).map(o => `${esc(o.id)} — ${esc(STATUS_TEXT[o.status])}`).join(' · ') +
+    `. <a href="account.html">See them in My orders →</a>`);
+}
+
 /* ---------- Start ---------- */
 (async () => {
   await Promise.all([loadSettings(), MK.ready]);
@@ -718,7 +773,7 @@ async function startReorder(id){
   if (!PRICING) return;
   const q = new URLSearchParams(location.search);
   if (q.get('reorder')) await startReorder(q.get('reorder'));
-  else await resumeDraft();
+  else if (!(await resumeDraft())) await showCurrentOrders();
   if (q.has('resume') || q.has('reorder')) history.replaceState(null, '', 'test.html');
 })();
 </script>

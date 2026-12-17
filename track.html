@@ -102,6 +102,11 @@ async function show(){
   const o = data && data[0];
   if (!o){ $('box').innerHTML = `<h1>Order not found</h1><p class="hint" style="font-size:14px">This link doesn't match an order. Check you copied the whole link, or contact us with your order number.</p>`; return; }
 
+  if (o.status === 'awaiting_email'){
+    $('box').innerHTML = `<p class="hint" style="margin:0">Order</p><h1>${esc(o.id)}</h1><p class="big">Waiting for email confirmation</p>
+      <div class="note">This order is saved. Click the link we emailed when the account was created, and it goes straight to us.</div>`;
+    return;
+  }
   const cancelled = o.status === 'cancelled';
   const at = STEPS.findIndex(s => s.id === o.status);
   const step = STEPS[at];

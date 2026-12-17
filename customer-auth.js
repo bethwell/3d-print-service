@@ -47,30 +47,39 @@
       <div data-only="signin signup newpw"><label for="mkPw">Password</label><input id="mkPw" type="password" autocomplete="current-password" minlength="8"></div>
       <div data-only="signup newpw"><label for="mkPw2">Type the password again</label><input id="mkPw2" type="password" autocomplete="new-password"></div>
       <div data-only="signup newpw"><label class="mk-show"><input type="checkbox" id="mkShow"> Show passwords</label></div>
+      <div data-only="code"><label for="mkCode">Code from the email</label><input id="mkCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code" style="font-size:22px;letter-spacing:.3em;text-align:center"></div>
       <button class="mk-go" id="mkGo" type="submit">Sign in</button>
       <div class="mk-row" data-only="signin"><button class="mk-link" type="button" id="mkForgot">Forgot password?</button></div>
       <div class="mk-row" data-only="forgot newpw"><button class="mk-link" type="button" id="mkBack">← Back to sign in</button></div>
+      <div class="mk-row" data-only="code"><button class="mk-link" type="button" id="mkResend">Send a new code</button><button class="mk-link" type="button" id="mkWrongEmail">Wrong email?</button></div>
       <div class="mk-err" id="mkErr" role="alert"></div>
       <div class="mk-ok" id="mkOk" hidden></div>
     </form>
   </div>`;
   document.body.appendChild(back);
   const $ = id => document.getElementById(id);
-  let mode = 'signin', onDone = null;
+  let mode = 'signin', onDone = null, pendingEmail = '';
 
   function setMode(m){
     mode = m;
     back.querySelectorAll('[data-only]').forEach(el => el.hidden = !el.dataset.only.split(' ').includes(m));
     back.querySelector('.mk-tabs').hidden = !['signin','signup'].includes(m);
     back.querySelectorAll('.mk-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
-    $('mkGo').textContent = {signin:'Sign in', signup:'Create account', forgot:'Send reset link', newpw:'Save new password'}[m];
-    $('mkTitle').textContent = m === 'forgot' ? 'Reset your password' : m === 'newpw' ? 'Choose a new password' : `Your ${SITE.BRAND} account`;
+    $('mkGo').textContent = {signin:'Sign in', signup:'Create account', forgot:'Send reset link', newpw:'Save new password', code: MK.onSignupPending ? 'Confirm & send my order' : 'Confirm my email'}[m];
+    $('mkTitle').textContent = m === 'forgot' ? 'Reset your password' : m === 'newpw' ? 'Choose a new password' : m === 'code' ? 'Check your email' : `Your ${SITE.BRAND} account`;
     $('mkPw').autocomplete = m === 'signin' ? 'current-password' : 'new-password';
     $('mkErr').textContent = ''; $('mkOk').hidden = true; $('mkGo').disabled = false; $('mkGo').hidden = false;
   }
   back.querySelectorAll('.mk-tabs button').forEach(b => b.onclick = () => setMode(b.dataset.m));
   $('mkForgot').onclick = () => setMode('forgot');
   $('mkBack').onclick = () => setMode('signin');
+  $('mkWrongEmail').onclick = () => setMode('signup');
+  $('mkResend').onclick = async () => {
+    $('mkErr').textContent = '';
+    const { error } = await sb.auth.resend({ type:'signup', email: pendingEmail, options:{ emailRedirectTo: MK.returnTo || location.href.split('#')[0] } });
+    $('mkNote').textContent = error ? '' : `We've sent a new code to ${pendingEmail}.`;
+    if (error) $('mkErr').textContent = friendly(error.message);
+  };
   $('mkShow').onchange = e => ['mkPw','mkPw2'].forEach(id => $(id).type = e.target.checked ? 'text' : 'password');
   const close = () => { back.classList.remove('show'); onDone = null; };
   back.querySelector('.mk-x').onclick = close;
@@ -81,7 +90,7 @@
     onDone = opts.onDone || null;
     $('mkNote').textContent = opts.note || 'Sign in or create a free account to place your order and see all your orders in one place.';
     setMode(m); back.classList.add('show');
-    setTimeout(() => (m === 'signup' ? $('mkName') : m === 'newpw' ? $('mkPw') : $('mkEmail')).focus(), 50);
+    setTimeout(() => (m === 'signup' ? $('mkName') : m === 'newpw' ? $('mkPw') : m === 'code' ? $('mkCode') : $('mkEmail')).focus(), 50);
   };
 
   const fail = msg => { $('mkErr').textContent = msg; $('mkGo').disabled = false; };
@@ -95,7 +104,7 @@
   $('mkForm').onsubmit = async e => {
     e.preventDefault(); $('mkErr').textContent = ''; $('mkGo').disabled = true;
     const email = $('mkEmail').value.trim(), pw = $('mkPw').value;
-    if (mode !== 'newpw' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter a valid email address.');
+    if (!['newpw','code'].includes(mode) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter a valid email address.');
     if (mode === 'signin'){
       if (!pw) return fail('Enter your password.');
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
@@ -115,8 +124,25 @@
       // Some setups hide "already registered": an existing email comes back with no identities
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
         return fail('There is already an account with this email. Sign in instead, or use "Forgot password?".');
-      MK.onSignupPending && MK.onSignupPending();
-      okMsg(`Almost done! We've sent a link to <b>${esc(email)}</b>. Open it to confirm your email${MK.onSignupPending ? ' — <b>your order will be waiting for you</b> on this page' : ''}. Check your spam folder if you don't see it.`);
+      pendingEmail = email;
+      // Order page: save the order online now (held until the email is confirmed)
+      let held = null;
+      if (MK.onSignupPending){
+        $('mkGo').textContent = 'Saving your order…';
+        try { held = await MK.onSignupPending({ userId: data.user.id, email }); }
+        catch (err) { held = { error: err.message }; }
+      }
+      okMsg(held && held.id
+        ? `<b>Your order ${esc(held.id)} is saved.</b> We've emailed a link to <b>${esc(email)}</b> — click it (on this phone or any other) and your order goes straight to us. Check your spam folder if you don't see it.`
+        : held && held.error
+        ? `Your account is created and we've emailed a link to <b>${esc(email)}</b>. We couldn't save your order (${esc(held.error)}) — after you click the link, come back and place it again.`
+        : `Almost done! We've emailed a link to <b>${esc(email)}</b>. Click it to confirm your email. Check your spam folder if you don't see it.`);
+    } else if (mode === 'code'){
+      const token = $('mkCode').value.replace(/\D/g,'');
+      if (token.length < 6) return fail('Type the code from the email.');
+      const { error } = await sb.auth.verifyOtp({ email: pendingEmail, token, type: 'signup' });
+      if (error) return fail(/expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Check it, or tap "Send a new code".' : friendly(error.message));
+      const cb = onDone; close(); await refresh(); cb && cb();
     } else if (mode === 'forgot'){
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE.SITE_URL + '/account.html' });
       if (error) return fail(friendly(error.message));

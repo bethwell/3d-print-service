@@ -59,6 +59,7 @@
   .pill.printing{background:#f3e8ff;color:#7a3fc0}
   .pill.ready{background:#e4f6ee;color:var(--ok)}
   .pill.cancelled{background:#fbe9e7;color:var(--bad)}
+  .pill.awaiting_email{background:#fff6e0;color:#7a5200}
   @media (prefers-color-scheme: dark){.pill{filter:brightness(.9) saturate(1.1)}}
   .ogrid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;margin-top:12px}
   @media (max-width:820px){.ogrid{grid-template-columns:1fr}}
@@ -197,6 +198,7 @@
 const { SUPABASE_URL, SUPABASE_KEY, SITE_URL, BRAND, PAY_INFO } = window.SITE;
 
 const STATUSES = [
+  {id:'awaiting_email', label:'Awaiting email'},   // held at sign-up until the customer confirms their email
   {id:'received',  label:'Received'},
   {id:'quoted',    label:'Quoted'},
   {id:'paid',      label:'Paid'},
@@ -205,9 +207,10 @@ const STATUSES = [
   {id:'delivered', label:'Delivered'},
   {id:'cancelled', label:'Cancelled'},
 ];
+const statusLabel = id => (STATUSES.find(s => s.id === id) || {label:id}).label;
 // Which tabs to show, and which statuses each one covers
 const TABS = [
-  {id:'active', label:'Active', match:s=>!['delivered','cancelled'].includes(s)},
+  {id:'active', label:'Active', match:s=>!['delivered','cancelled','awaiting_email'].includes(s)},
   ...STATUSES.map(s=>({id:s.id, label:s.label, match:x=>x===s.id})),
   {id:'all', label:'All', match:()=>true},
 ];
@@ -323,7 +326,7 @@ function card(o){
   <article class="card order" id="o-${esc(o.id)}">
     <div class="ohead">
       <span class="oid">${esc(o.id)}</span>
-      <span class="pill ${esc(o.status)}">${esc(o.status)}</span>
+      <span class="pill ${esc(o.status)}">${esc(statusLabel(o.status))}</span>
       <span class="hint">${when(o.created_at)}</span>
     </div>
     <div class="ogrid">
@@ -384,7 +387,7 @@ function wire(o){
     if (error){ msg.style.color='var(--bad)'; msg.textContent = error.message; return; }
     Object.assign(o, data);
     msg.style.color=''; msg.textContent = 'Saved ✓';
-    const pill = el.querySelector('.pill'); pill.className = 'pill '+o.status; pill.textContent = o.status;
+    const pill = el.querySelector('.pill'); pill.className = 'pill '+o.status; pill.textContent = statusLabel(o.status);
     renderTabs();
   };
   el.querySelector('[data-copy]').onclick = async () => {

@@ -46,6 +46,9 @@
   .pill.paid,.pill.ready{background:#e4f6ee;color:var(--ok)}
   .pill.printing{background:#f3e8ff;color:#7a3fc0}
   .pill.cancelled{background:#fbe9e7;color:var(--bad)}
+  .pill.awaiting_email{background:#fff6e0;color:#7a5200}
+  .welcome{background:#e4f6ee;color:#145c40;border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:14px}
+  @media (prefers-color-scheme: dark){.welcome{background:#163a2c;color:#9fe3c4}}
   .grid{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:10px;align-items:end}
   @media (max-width:600px){.grid{grid-template-columns:1fr}}
   .what{font-size:14px}
@@ -92,6 +95,7 @@
       <div><h1 id="hello">My orders</h1><div class="hint" id="who"></div></div>
       <a class="btn" href="test.html">+ New order</a>
     </div>
+    <div class="welcome" id="welcome" hidden><b>Your email is confirmed — thank you!</b> Any order you placed while signing up is now with us. We'll check your model and send you the final price.</div>
     <div class="tabs" role="tablist">
       <button class="tab" data-t="orders" aria-pressed="true">Orders</button>
       <button class="tab" data-t="details" aria-pressed="false">My details</button>
@@ -132,8 +136,9 @@ const money = n => n == null ? '—' : 'UGX ' + Math.round(n).toLocaleString('en
 const day = t => new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 document.title = 'My orders — ' + SITE.BRAND; $('brandName').textContent = SITE.BRAND; $('foot').textContent = SITE.BRAND;
 
-const LABEL = {received:'Received', quoted:'Quoted', paid:'Paid', printing:'Printing', ready:'Ready', delivered:'Delivered', cancelled:'Cancelled'};
+const LABEL = {awaiting_email:'Confirm your email', received:'Received', quoted:'Quoted', paid:'Paid', printing:'Printing', ready:'Ready', delivered:'Delivered', cancelled:'Cancelled'};
 const MSG = {
+  awaiting_email: "Your order is saved. Click the link we emailed you to confirm your email, and it goes straight to us.",
   received: "We're checking your model and will send you the final price soon.",
   paid:     'Payment received — your order is in the print queue.',
   printing: 'Your order is on the printer now.',
@@ -144,6 +149,7 @@ function show(session, profile){
   $('out').hidden = !!session; $('in').hidden = !session;
   if (!session) return;
   document.querySelector('.tab[data-t=orders]').click();   // always open on the orders list
+  if (new URLSearchParams(location.search).has('confirmed')){ $('welcome').hidden = false; history.replaceState(null, '', 'account.html'); }
   const first = (profile?.name || '').split(' ')[0];
   $('hello').textContent = first ? `Hi ${first}` : 'My orders';
   $('who').textContent = profile?.email || session.user.email;

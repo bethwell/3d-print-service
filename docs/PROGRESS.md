@@ -50,6 +50,9 @@ Last updated: 16 Dec 2026 (afternoon)
   - [ ] Keep "Allow new users to sign up" and "Confirm email" ON
   - [ ] Test: create a customer account on test.html with a second email address, confirm it, place an order, check My orders and Order again
 - Optional: Supabase › Authentication › Password security › turn on leaked-password protection (blocks passwords known from data breaches; may need a paid Supabase plan).
+- **Held orders at sign-up (17 Dec, option 2 chosen by owner):** a new customer's order is saved online right after Create account and goes to the shop when they click the confirmation link on any device; they land on My orders. Built and tested (database rules + pages); owner to retest with a second email address.
+  - [ ] To do: clean up held orders (and their files in `pending/`) that are never confirmed, e.g. after 3 days — with the 30-day file clean-up job.
+  - [ ] Decide: remove the unused "6-digit email code" screen in customer-auth.js, or use it (needs the code added to the Supabase confirmation email template).
 - Later: branded Maker Kraft confirmation / reset email templates.
 
 ### B. Online payment with Nylon Pay (after A)
