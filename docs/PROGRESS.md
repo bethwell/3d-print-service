@@ -63,6 +63,13 @@ Last updated: 16 Dec 2026 (afternoon)
 - Owner steps (Claude never handles keys): paste `NYLONPAY_API_KEY`, `NYLONPAY_API_SECRET`, `NYLONPAY_WEBHOOK_SECRET`, `NYLONPAY_MODE` = `test` into Supabase › Edge Functions › Secrets for project "3D Print Service".
 - Until then: `PAY_INFO` stays empty in config.js and no payment details are shown.
 
+### C1. Profile icon with a drop-down menu (owner asked 17 Dec — later)
+- Same as the MiniMakers account icon (`acct-pill` + `acMenuRender` in stem-robot-academy `learn/test.html`): a round avatar in the header of every customer page (order page, My orders, tracking), with the customer's first name on wider screens.
+- Tap it to open a drop-down:
+  - Signed out: **Sign in** / **Create account**.
+  - Signed in: their name and email, **📦 My orders**, **⚙️ My details**, **🔑 Change password**, **🚪 Sign out**; for the shop's admin account also **🛠️ Admin dashboard**.
+- Closes on a tap outside or Esc, opens towards the side of the screen that has room. Replaces the "My orders / Sign in" header link and the sign-out link in section 3 of the order page.
+
 ### C0. Customers tab in the admin page (owner asked 17 Dec — later)
 - List customer accounts (name, phone, email, joined, confirmed or not, number of orders) with their orders, and **Delete account** for test or spam sign-ups (never the admin account). Deleting removes the login and profile; their orders stay, without an account.
 - Until then: delete a test account in Supabase › Authentication › Users, or ask Claude. (17 Dec: test account minimakersug@gmail.com deleted on request.)
