@@ -151,6 +151,7 @@
   .colhint{font-size:12.5px;color:var(--muted);margin-top:6px}
   .acctbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:13.5px}
   .acctbar .btn{flex:none}
+  #adminWarn[hidden]{display:none}
   #banner{margin:0 0 14px}
 </style>
 <script src="config.js"></script>
@@ -222,6 +223,7 @@
         </div>
         <div id="acctIn" hidden>
           <div class="acctbar"><div>Ordering as <b id="acctEmail"></b></div><button class="linkbtn" type="button" id="signOut">Not you? Sign out</button></div>
+          <div class="warn show" id="adminWarn" hidden><div><b>You're signed in with the shop's admin account.</b> Orders placed now go under your own account. To test as a customer, <button class="linkbtn" type="button" id="adminSignOut">sign out</button> and create a customer account with another email.</div></div>
           <div class="grid2">
             <div><label class="lbl">Name</label><input class="field" id="name" placeholder="Full name" maxlength="120"></div>
             <div><label class="lbl">WhatsApp / phone</label><input class="field" id="phone" placeholder="07XX XXX XXX" inputmode="tel" maxlength="40"></div>
@@ -275,9 +277,11 @@
   <section class="card confirm" id="confirm" style="max-width:640px;margin:0 auto">
     <div class="ok"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg></div>
     <h2 style="margin:0 0 4px">Order received — <span id="orderId"></span></h2>
-    <p class="hint" style="margin:0;font-size:14px">We'll check your model and send the final price to <b id="cContact"></b>. <b>Save your tracking link</b> — it's the only way to see your order's progress.</p>
-    <div class="linkbox"><input class="field" id="trackLink" readonly><button class="btn ghost" id="copyLink" type="button">Copy</button></div>
-    <a class="btn" id="openTrack" href="#" style="text-decoration:none">Open tracking page</a>
+    <p class="hint" style="margin:0;font-size:14px">We'll check your model and send the final price to <b id="cContact"></b>. You can follow it any time in <b>My orders</b>.</p>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <a class="btn" id="openTrack" href="account.html" style="text-decoration:none">Go to My orders</a>
+      <button class="btn ghost" id="copyLink" type="button">Copy tracking link</button>
+    </div>
     <ol class="track">
       <li class="done">Received</li><li>Quoted</li><li>Paid</li><li>Printing</li><li>Ready</li>
     </ol>
@@ -596,15 +600,16 @@ function showConfirmation(id, token){
     ? `<b>Next:</b> once you get your quote, pay to <b>${esc(SITE.PAY_INFO)}</b> using <b>${esc(id)}</b> as the reference. Don't pay before you get the final price.`
     : `<b>Next:</b> once we've checked your model we'll send you the final price and how to pay. Please don't pay anything before you get the final price.`;
   $('cContact').textContent = $('phone').value.trim() || (MK.profile && MK.profile.email) || '';
-  $('trackLink').value = link; $('openTrack').href = 'account.html'; $('openTrack').textContent = 'Go to My orders';
+  trackLinkValue = link;
   $('cKeep').textContent = `You can follow this order any time in My orders. For your privacy, your model file is deleted ${SITE.KEEP_FILES_DAYS} days after your order is delivered.`;
   $('orderView').style.display='none'; document.querySelector('.intro').style.display='none';
   $('confirm').classList.add('show'); scrollTo({top:0,behavior:'smooth'});
   try { localStorage.setItem('lastOrder', JSON.stringify({id, link, at:Date.now()})); } catch {}
 }
+let trackLinkValue = '';
 $('copyLink').onclick = async () => {
-  try { await navigator.clipboard.writeText($('trackLink').value); $('copyLink').textContent = 'Copied'; }
-  catch { $('trackLink').select(); }
+  try { await navigator.clipboard.writeText(trackLinkValue); $('copyLink').textContent = 'Link copied ✓'; }
+  catch { $('copyLink').textContent = 'Copy failed — use My orders'; }
 };
 $('again').onclick=()=>location.href='test.html';
 
@@ -617,12 +622,15 @@ function afterSignIn(){
     $('acctEmail').textContent = p.email || s.user.email;
     if (!$('name').value) $('name').value = p.name || '';
     if (!$('phone').value) $('phone').value = p.phone || '';
-  }
+    // The admins list is only readable by admins, so this finds a row only for the shop's own account
+    sb.from('admins').select('user_id').eq('user_id', s.user.id).maybeSingle()
+      .then(({ data }) => { $('adminWarn').hidden = !data; });
+  } else $('adminWarn').hidden = true;
   update();
 }
 MK.onChange(afterSignIn);
 $('signinNow').onclick = () => MK.open('signin', { onDone: afterSignIn });
-$('signOut').onclick = async () => { $('name').value=''; $('phone').value=''; await MK.signOut(); };
+$('signOut').onclick = $('adminSignOut').onclick = async () => { $('name').value=''; $('phone').value=''; await MK.signOut(); };
 $('navAccount').onclick = e => { if (!MK.session){ e.preventDefault(); MK.open('signin', { onDone: () => location.href='account.html' }); } };
 
 /* ---------- Keep the model while the customer confirms their email ----------
