@@ -62,6 +62,7 @@ Last updated: 16 Dec 2026 (afternoon)
 - **Keep Maker Kraft's payments separate from MiniMakers in the same Nylon Pay account:** create a separate sandbox API key "Maker Kraft" (Nylon Pay › API Settings, REST API) and attach Maker Kraft's webhook URL to that key (`https://enriaczxbxqggnwepwuj.supabase.co/functions/v1/nylonpay-webhook`). Check how the MiniMakers webhook is set up: if it is a standalone endpoint for "All wallet accounts" it would also receive Maker Kraft's payments — move it onto the MiniMakers API key, or scope each to its own wallet account.
 - Owner steps (Claude never handles keys): paste `NYLONPAY_API_KEY`, `NYLONPAY_API_SECRET`, `NYLONPAY_WEBHOOK_SECRET`, `NYLONPAY_MODE` = `test` into Supabase › Edge Functions › Secrets for project "3D Print Service".
 - Until then: `PAY_INFO` stays empty in config.js and no payment details are shown.
+- **Flow confirmed by owner (17 Dec, after testing a quote end to end):** owner sets the final price in admin → the customer sees it on My orders / tracking (working now) → customer taps **Pay UGX …** next to the final price → mobile money prompt on their phone → once Nylon Pay **verifies** the payment (webhook, or getStatus check), the order becomes **Paid — order confirmed** automatically. In the admin page it then shows as Paid/confirmed with the amount, phone, mode (test/live) and Nylon Pay transaction ID, ready to print — the owner doesn't have to mark it by hand. Failed or cancelled payments leave the order Quoted and tell the customer to try again.
 
 ### C1. Profile icon with a drop-down menu (owner asked 17 Dec — later)
 - Same as the MiniMakers account icon (`acct-pill` + `acMenuRender` in stem-robot-academy `learn/test.html`): a round avatar in the header of every customer page (order page, My orders, tracking), with the customer's first name on wider screens.
@@ -81,6 +82,11 @@ Last updated: 16 Dec 2026 (afternoon)
 ### D. Web address (decide before launch)
 - The site lives at bethwell.github.io/3d-print-service, which shows the GitHub name and repo in every address. Owner chose to leave it while testing (17 Dec); repo stays public.
 - Options when ready: own domain on GitHub Pages (e.g. makerkraft.me, also lets emails come from @makerkraft once verified in Brevo); or Cloudflare Pages (makerkraft.pages.dev, repo can be private); or both. When it changes: update `SITE_URL` in config.js, Supabase Site URL + Redirect URLs, and the Brevo sender if the domain is verified.
+
+### E. Final test against a checklist (end of development)
+- Before launch, test every feature against a checklist **built from the maintainer guide** (each section and each change-log line becomes checklist rows) plus the decisions in this file.
+- Each row: feature, where (page/role: visitor, customer, admin), steps, expected result, Pass/Fail, notes. Two kinds: database/security checks Claude runs directly on Supabase, and click-through checks the owner does on a phone and a PC (signed out, as a customer, as admin).
+- Keep the maintainer guide accurate as features are built, since the checklist is generated from it.
 
 ## Needed from owner
 - [x] Admin login created and added to the admins list (16 Dec 2026)
