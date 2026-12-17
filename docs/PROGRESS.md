@@ -48,6 +48,7 @@ Last updated: 16 Dec 2026 (afternoon)
   - [ ] Supabase › Authentication › Emails › SMTP Settings: connect Brevo (same details as MiniMakers)
   - [ ] Keep "Allow new users to sign up" and "Confirm email" ON
   - [ ] Test: create a customer account on test.html with a second email address, confirm it, place an order, check My orders and Order again
+- Optional: Supabase › Authentication › Password security › turn on leaked-password protection (blocks passwords known from data breaches; may need a paid Supabase plan).
 - Later: branded Maker Kraft confirmation / reset email templates.
 
 ### B. Online payment with Nylon Pay (after A)
