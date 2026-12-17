@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f5f2; --surface:#fff; --surface-2:#f0eee9; --ink:#1b1b1f; --muted:#6b6a70;
+    --line:#e3e0d9; --accent:#ff6b2c; --accent-soft:#fff0e8; --ok:#1f9d6b; --bad:#c9372c;
+    --shadow:0 1px 2px rgba(20,20,30,.04),0 8px 24px rgba(20,20,30,.06); --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){:root{
+    --bg:#121215; --surface:#1b1b20; --surface-2:#24242a; --ink:#f1f0ee; --muted:#9d9ca3;
+    --line:#2e2e35; --accent-soft:#3a2216; --shadow:none;}}
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.brand{font-family:"Space Grotesk",Inter,sans-serif}
+  a{color:var(--accent)}
+  header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .bar{max-width:860px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;white-space:nowrap;color:inherit;text-decoration:none}
+  .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff}
+  nav{margin-left:auto;display:flex;gap:4px}
+  nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:8px;white-space:nowrap}
+  nav a.active{color:var(--ink);background:var(--surface-2)}
+  main{max-width:860px;margin:0 auto;padding:28px 16px 64px}
+  h1{font-size:clamp(24px,4vw,32px);margin:0 0 4px;letter-spacing:-.02em}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:14px}
+  .hint{font-size:13px;color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:var(--accent);color:#fff;text-decoration:none;white-space:nowrap}
+  .btn.ghost{background:var(--surface-2);color:var(--ink)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tabs{display:flex;gap:4px;margin:18px 0 14px}
+  .tab{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+  .tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .order .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .oid{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:19px}
+  .pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;background:var(--surface-2)}
+  .pill.received{background:var(--accent-soft);color:var(--accent)}
+  .pill.quoted{background:#e7efff;color:#2f5fc0}
+  .pill.paid,.pill.ready{background:#e4f6ee;color:var(--ok)}
+  .pill.printing{background:#f3e8ff;color:#7a3fc0}
+  .pill.cancelled{background:#fbe9e7;color:var(--bad)}
+  .grid{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:10px;align-items:end}
+  @media (max-width:600px){.grid{grid-template-columns:1fr}}
+  .what{font-size:14px}
+  .price{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:700;text-align:right}
+  .price small{display:block;font-family:Inter,sans-serif;font-size:12px;font-weight:500;color:var(--muted)}
+  @media (max-width:600px){.price{text-align:left}}
+  .note{background:var(--surface-2);border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:10px}
+  .note.pay{background:var(--accent-soft)}
+  .actions{margin-top:12px}
+  .empty{text-align:center;padding:40px 16px;color:var(--muted)}
+  label{display:block;font-size:12.5px;font-weight:600;margin:10px 0 5px;color:var(--muted)}
+  .field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;outline:none}
+  .field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .field[readonly]{background:var(--surface-2);color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px} @media (max-width:600px){.grid2{grid-template-columns:1fr}}
+  .msg{font-size:13.5px;font-weight:600;color:var(--ok)} .msg.bad{color:var(--bad)}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 16px}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="test.html"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><span id="brandName">&nbsp;</span></a>
+    <nav><a href="test.html">Get a quote</a><a class="active" href="account.html">My orders</a></nav>
+  </div>
+</header>
+
+<main>
+  <!-- Signed out -->
+  <section class="card" id="out" hidden>
+    <h1>My orders</h1>
+    <p class="hint" style="font-size:14px">Sign in to see your orders, pay for quoted orders and order something again.</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="btnIn">Sign in</button>
+      <button class="btn ghost" id="btnUp">Create account</button>
+    </div>
+    <p class="hint" style="margin-top:18px">Just want a price? <a href="test.html">Get an instant estimate</a> — no account needed.</p>
+  </section>
+
+  <!-- Signed in -->
+  <section id="in" hidden>
+    <div class="row" style="justify-content:space-between">
+      <div><h1 id="hello">My orders</h1><div class="hint" id="who"></div></div>
+      <a class="btn" href="test.html">+ New order</a>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-t="orders" aria-pressed="true">Orders</button>
+      <button class="tab" data-t="details" aria-pressed="false">My details</button>
+    </div>
+
+    <div id="ordersView"><div class="card empty">Loading your orders…</div></div>
+
+    <div id="detailsView" hidden>
+      <div class="card">
+        <h3 style="margin:0 0 4px">My details</h3>
+        <p class="hint" style="margin:0">We use these to contact you about your orders.</p>
+        <div class="grid2">
+          <div><label for="dName">Full name</label><input class="field" id="dName" maxlength="120"></div>
+          <div><label for="dPhone">WhatsApp / phone</label><input class="field" id="dPhone" inputmode="tel" maxlength="40"></div>
+        </div>
+        <label for="dEmail">Email (your sign-in)</label><input class="field" id="dEmail" readonly>
+        <div class="row" style="margin-top:14px"><button class="btn" id="saveDetails">Save details</button><span class="msg" id="dMsg"></span></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 4px">Password</h3>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="changePw">Change password</button>
+          <button class="btn ghost" id="signOut">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer id="foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="customer-auth.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const sb = MK.sb;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => n == null ? '—' : 'UGX ' + Math.round(n).toLocaleString('en-US');
+const day = t => new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+document.title = 'My orders — ' + SITE.BRAND; $('brandName').textContent = SITE.BRAND; $('foot').textContent = SITE.BRAND;
+
+const LABEL = {received:'Received', quoted:'Quoted', paid:'Paid', printing:'Printing', ready:'Ready', delivered:'Delivered', cancelled:'Cancelled'};
+const MSG = {
+  received: "We're checking your model and will send you the final price soon.",
+  paid:     'Payment received — your order is in the print queue.',
+  printing: 'Your order is on the printer now.',
+  cancelled:'This order was cancelled.',
+};
+
+function show(session, profile){
+  $('out').hidden = !!session; $('in').hidden = !session;
+  if (!session) return;
+  document.querySelector('.tab[data-t=orders]').click();   // always open on the orders list
+  const first = (profile?.name || '').split(' ')[0];
+  $('hello').textContent = first ? `Hi ${first}` : 'My orders';
+  $('who').textContent = profile?.email || session.user.email;
+  $('dName').value = profile?.name || ''; $('dPhone').value = profile?.phone || ''; $('dEmail').value = profile?.email || session.user.email;
+  loadOrders();
+}
+MK.onChange(show);
+MK.ready.then(() => show(MK.session, MK.profile));   // the first check may finish before this page starts listening
+MK.returnTo = SITE.SITE_URL + '/account.html';
+$('btnIn').onclick = () => MK.open('signin', { note:'Sign in to see your orders.' });
+$('btnUp').onclick = () => MK.open('signup', { note:'Create a free account to order, pay and reorder.' });
+$('signOut').onclick = () => MK.signOut();
+$('changePw').onclick = () => MK.open('newpw', { note:'Type a new password for your account.' });
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === t));
+  $('ordersView').hidden = t.dataset.t !== 'orders'; $('detailsView').hidden = t.dataset.t !== 'details';
+});
+
+async function loadOrders(){
+  const { data, error } = await sb.rpc('my_orders');
+  if (error){ $('ordersView').innerHTML = `<div class="card empty">Couldn't load your orders: ${esc(error.message)}</div>`; return; }
+  if (!data.length){ $('ordersView').innerHTML = `<div class="card empty">No orders yet.<br><br><a class="btn" href="test.html">Get a quote</a></div>`; return; }
+  $('ordersView').innerHTML = data.map(o => {
+    const track = `track.html?o=${encodeURIComponent(o.id)}&t=${o.token}`;
+    const quoted = o.status === 'quoted';
+    let msg = MSG[o.status] || '';
+    if (o.status === 'ready') msg = o.delivery === 'Pickup' ? 'Ready for pickup.' : 'Ready — on its way to you soon.';
+    if (o.status === 'delivered') msg = 'Delivered. Thanks for printing with us!';
+    const payNote = quoted ? `<div class="note pay"><b>Your final price is ${money(o.final_price)}.</b> ${SITE.PAY_INFO ? `Pay to <b>${esc(SITE.PAY_INFO)}</b> using <b>${esc(o.id)}</b> as the reference.` : `We'll send you how to pay on WhatsApp or email.`}</div>` : '';
+    const fileNote = o.file_available
+      ? (o.reorder_until ? `Same model available for Order again until ${day(o.reorder_until)}.` : '')
+      : 'Model file deleted — Order again will ask you to upload it.';
+    return `<article class="card order">
+      <div class="head"><span class="oid">${esc(o.id)}</span><span class="pill ${esc(o.status)}">${esc(LABEL[o.status] || o.status)}</span><span class="hint">${day(o.created_at)}</span></div>
+      <div class="grid">
+        <div class="what">
+          <div><b>${esc(o.file_name || 'Model')}</b></div>
+          <div class="hint">${esc(o.material)} · ${esc(o.colour)} · ${esc(o.infill)}% infill · ${esc(o.qty)} ${o.qty == 1 ? 'piece' : 'pieces'}${o.size_mm ? ' · ' + esc(o.size_mm) + ' mm' : ''} · ${esc(o.delivery)}</div>
+        </div>
+        <div class="price">${money(o.final_price ?? o.estimate)}<small>${o.final_price != null ? 'final price' : 'estimate'}</small></div>
+      </div>
+      ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
+      ${payNote}
+      <div class="row actions">
+        <a class="btn ghost" href="${track}">Track</a>
+        <a class="btn ghost" href="test.html?reorder=${encodeURIComponent(o.id)}">↻ Order again</a>
+        <span class="hint">${esc(fileNote)}</span>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+$('saveDetails').onclick = async e => {
+  const name = $('dName').value.trim(), phone = $('dPhone').value.trim();
+  if (!name || phone.replace(/\D/g,'').length < 9){ $('dMsg').className='msg bad'; $('dMsg').textContent='Add your name and a phone number.'; return; }
+  e.target.disabled = true;
+  const { error } = await sb.from('customers').update({ name, phone }).eq('id', MK.session.user.id);
+  e.target.disabled = false;
+  $('dMsg').className = error ? 'msg bad' : 'msg';
+  $('dMsg').textContent = error ? error.message : 'Saved ✓';
+  if (!error){ MK.profile = { ...MK.profile, name, phone }; $('hello').textContent = 'Hi ' + name.split(' ')[0]; }
+};
+</script>
+</body>
+</html>

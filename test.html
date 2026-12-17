@@ -149,6 +149,9 @@
   .err{color:#c9372c;font-size:13.5px;text-align:center;margin-top:8px}
   .loading{opacity:.5;pointer-events:none}
   .colhint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .acctbar{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:13.5px}
+  .acctbar .btn{flex:none}
+  #banner{margin:0 0 14px}
 </style>
 <script src="config.js"></script>
 </head>
@@ -156,7 +159,7 @@
 <header>
   <div class="bar">
     <div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><span id="brandName">&nbsp;</span></div>
-    <nav><a class="active" href="./">Get a quote</a><a href="track.html">Track order</a></nav>
+    <nav><a class="active" href="./">Get a quote</a><a href="account.html" id="navAccount">My orders</a></nav>
     <a class="wa" id="waShop" href="#" target="_blank" rel="noopener" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg><span>Chat with us</span></a>
   </div>
 </header>
@@ -166,6 +169,7 @@
     <h1>Upload your model, get a price in seconds</h1>
     <p>Drop in an STL or OBJ file, choose your settings and see an instant estimate. We check every model by hand and confirm the final price on WhatsApp or email <b>before</b> you pay. No account needed.</p>
     <div class="warn bad" id="loadErr"></div>
+    <div class="warn" id="banner"></div>
   </div>
 
   <div class="layout" id="orderView">
@@ -209,15 +213,20 @@
       </section>
 
       <section class="card">
-        <h2 class="step"><b>3</b>Your details</h2>
-        <div class="grid2">
-          <div><label class="lbl">Name</label><input class="field" id="name" placeholder="Full name"></div>
-          <div><label class="lbl">WhatsApp / phone</label><input class="field" id="phone" placeholder="07XX XXX XXX" inputmode="tel"></div>
-        </div>
-        <label class="lbl">Email <span class="hint">(for order updates)</span></label>
-        <input class="field" id="email" placeholder="you@example.com" inputmode="email">
+        <h2 class="step"><b>3</b>Delivery &amp; your details</h2>
         <label class="lbl">Delivery</label>
         <div class="tiles" id="delivery"></div>
+        <div id="acctOut" class="acctbar">
+          <div>No account needed to see your price. When you place the order you'll <b>sign in</b> or <b>create a free account</b> — then you can track, pay and reorder from <b>My orders</b>.</div>
+          <button class="btn ghost" type="button" id="signinNow">Sign in</button>
+        </div>
+        <div id="acctIn" hidden>
+          <div class="acctbar"><div>Ordering as <b id="acctEmail"></b></div><button class="linkbtn" type="button" id="signOut">Not you? Sign out</button></div>
+          <div class="grid2">
+            <div><label class="lbl">Name</label><input class="field" id="name" placeholder="Full name" maxlength="120"></div>
+            <div><label class="lbl">WhatsApp / phone</label><input class="field" id="phone" placeholder="07XX XXX XXX" inputmode="tel" maxlength="40"></div>
+          </div>
+        </div>
       </section>
     </div>
 
@@ -281,17 +290,19 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="customer-auth.js"></script>
 <script>
 /* ---------- Setup ---------- */
 const $ = id => document.getElementById(id);
-const sb = supabase.createClient(SITE.SUPABASE_URL, SITE.SUPABASE_KEY);
+const sb = MK.sb;   // one Supabase connection, shared with the sign-in box (customer-auth.js)
 document.title = 'Upload & Quote — ' + SITE.BRAND;
 $('brandName').textContent = SITE.BRAND; $('footBrand').textContent = SITE.BRAND;
 if (SITE.WHATSAPP){ $('waShop').href = 'https://wa.me/' + SITE.WHATSAPP; $('waShop').hidden = false; }
 
 // Filled from Supabase (admin.html > Settings)
 let PRICING = null, MATERIALS = [], COLOURS = [], DELIVERY = [];
-const state = {mat:null, color:null, del:null, infill:20, qty:1, model:null, positions:null, file:null, fileName:'', scale:1};
+const state = {mat:null, color:null, del:null, infill:20, qty:1, model:null, positions:null, file:null, fileName:'', scale:1,
+               existingPath:null, reorderOf:null};   // existingPath: Order again reuses the earlier order's stored file
 function money(n){ return 'UGX ' + (Math.round(n/100)*100).toLocaleString('en-US'); }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -437,8 +448,8 @@ async function load(file){
   if(!p.length){ alertBox('Couldn\'t read that file — is it a valid STL or OBJ?'); return; }
   setModel(file, file.name, p);
 }
-function setModel(file,name,p){
-  state.file=file; state.fileName=name; state.positions=p; state.scale=1;
+function setModel(file,name,p,existingPath){
+  state.file=file; state.fileName=name; state.positions=p; state.scale=1; state.existingPath=existingPath||null;
   remeasure(); showModel(p);
   $('fileName').textContent=name;
   $('fileRow').classList.add('show'); $('drop').style.display='none';
@@ -503,39 +514,61 @@ function update(){
   $('qMat').textContent=money(mat); $('qMach').textContent=PRICING.machine_per_hour?money(mach):'—'; $('qHand').textContent=money(base);
   $('qMinRow').hidden = !topUp; $('qMin').textContent = money(topUp);
   $('qTotal').textContent=money(total);
-  const phone=$('phone').value.trim(), email=$('email').value.trim();
-  const okEmail = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const okPhone = !phone || phone.replace(/\D/g,'').length >= 9;
-  const ready = $('name').value.trim() && (phone||email) && okEmail && okPhone && state.color !== undefined;
+  if (!MK.session){
+    $('place').disabled = submitting; $('place').textContent = submitting ? $('place').textContent : 'Sign in & place order';
+    $('placeHint').textContent = 'Free account · no payment now — we confirm the price first';
+    return;
+  }
+  const phone=$('phone').value.trim();
+  const okPhone = phone.replace(/\D/g,'').length >= 9;
+  const ready = $('name').value.trim() && okPhone;
+  if (!submitting) $('place').textContent = 'Request final quote';
   $('place').disabled=!ready || submitting;
-  $('placeHint').textContent= !okEmail ? 'Check your email address' : !okPhone ? 'Check your phone number' :
-    ready ? 'No payment now — we confirm the price first' : 'Add your name and phone or email';
+  $('placeHint').textContent= !$('name').value.trim() ? 'Add your name' : !okPhone ? 'Add your WhatsApp / phone number' :
+    'No payment now — we confirm the price first';
 }
-['name','phone','email'].forEach(id=>$(id).addEventListener('input',update));
+['name','phone'].forEach(id=>$(id).addEventListener('input',update));
 
 /* ---------- Place the order ---------- */
 let submitting = false;
 $('place').onclick = async () => {
   if (submitting || !quote) return;
+  if (!MK.session){
+    await saveDraft();
+    MK.open('signup', { note:'Create a free account (or sign in) to send your order. Your model and settings stay right here.',
+                        onDone: () => { afterSignIn(); if (readyToPlace()) placeOrder(); } });
+    return;
+  }
+  placeOrder();
+};
+function readyToPlace(){ return quote && $('name').value.trim() && $('phone').value.replace(/\D/g,'').length >= 9; }
+async function placeOrder(){
+  if (submitting || !quote) return;
+  if (!readyToPlace()){ update(); $('phone').focus(); return; }
   submitting = true; $('place').disabled = true; $('placeErr').textContent = '';
   try {
-    // 1. Upload the model file
-    $('place').textContent = 'Uploading your model…';
-    const blob = state.file || toSTL(state.positions);
-    const ext = /\.obj$/i.test(state.fileName) ? 'obj' : 'stl';
-    const path = `incoming/${crypto.randomUUID()}.${ext}`;
-    const up = await sb.storage.from('stl-uploads').upload(path, blob, { contentType:'application/octet-stream', upsert:false });
-    if (up.error) throw new Error('Upload failed: ' + up.error.message);
+    // 1. Upload the model file into the customer's own folder (skipped for Order again with the stored file)
+    let path = state.existingPath, size = state.file ? state.file.size : null;
+    if (!path){
+      $('place').textContent = 'Uploading your model…';
+      const blob = state.file || toSTL(state.positions);
+      size = blob.size;
+      const ext = /\.obj$/i.test(state.fileName) ? 'obj' : 'stl';
+      path = `incoming/${MK.session.user.id}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from('stl-uploads').upload(path, blob, { contentType:'application/octet-stream', upsert:false });
+      if (up.error) throw new Error('Upload failed: ' + up.error.message);
+    }
 
-    // 2. Create the order
+    // 2. Create the order (linked to the signed-in account by the database)
     $('place').textContent = 'Sending your order…';
     const notes = [$('notes').value.trim(),
+                   state.reorderOf ? `[Order again of ${state.reorderOf}]` : '',
                    state.scale !== 1 ? '[Customer says the model is in inches — scaled ×25.4 for the estimate]' : '',
                    $('warnBig').classList.contains('show') ? '[Bigger than the largest printer — to be split into parts and joined after printing]' : '',
                    !state.color ? '[No colour in stock was available to choose]' : ''].filter(Boolean).join('\n');
     const { data, error } = await sb.rpc('place_order', {
-      p_name: $('name').value.trim(), p_phone: $('phone').value.trim(), p_email: $('email').value.trim(),
-      p_file_path: path, p_file_name: state.fileName.slice(0,200), p_file_bytes: blob.size,
+      p_name: $('name').value.trim(), p_phone: $('phone').value.trim(), p_email: '',
+      p_file_path: path, p_file_name: state.fileName.slice(0,200), p_file_bytes: size,
       p_material: state.mat.id, p_colour: state.color ? state.color.name : '—',
       p_infill: state.infill, p_qty: state.qty, p_delivery: state.del.name,
       p_size_mm: state.model.size.map(x=>x.toFixed(0)).join(' × '),
@@ -543,24 +576,28 @@ $('place').onclick = async () => {
       p_estimate: quote.total, p_notes: notes.slice(0,1000)
     });
     if (error) throw new Error(error.message);
+    // Keep the profile's name/phone up to date for next time
+    const p = MK.profile || {};
+    if (p.name !== $('name').value.trim() || p.phone !== $('phone').value.trim())
+      sb.from('customers').update({ name:$('name').value.trim(), phone:$('phone').value.trim() }).eq('id', MK.session.user.id).then(()=>{});
+    clearDraft();
     const { order_id, order_token } = data[0];
     showConfirmation(order_id, order_token);
   } catch (e) {
     console.error(e);
     $('placeErr').textContent = "Sorry, your order didn't go through: " + e.message + '. Please try again.';
-    $('place').textContent = 'Request final quote';
     submitting = false; update();
   }
-};
+}
 function showConfirmation(id, token){
   const link = `${SITE.SITE_URL}/track.html?o=${encodeURIComponent(id)}&t=${token}`;
   $('orderId').textContent = id;
   $('cNext').innerHTML = SITE.PAY_INFO
     ? `<b>Next:</b> once you get your quote, pay to <b>${esc(SITE.PAY_INFO)}</b> using <b>${esc(id)}</b> as the reference. Don't pay before you get the final price.`
     : `<b>Next:</b> once we've checked your model we'll send you the final price and how to pay. Please don't pay anything before you get the final price.`;
-  $('cContact').textContent = $('phone').value.trim() || $('email').value.trim();
-  $('trackLink').value = link; $('openTrack').href = link;
-  $('cKeep').textContent = `For your privacy, your model file is deleted ${SITE.KEEP_FILES_DAYS} days after your order is delivered.`;
+  $('cContact').textContent = $('phone').value.trim() || (MK.profile && MK.profile.email) || '';
+  $('trackLink').value = link; $('openTrack').href = 'account.html'; $('openTrack').textContent = 'Go to My orders';
+  $('cKeep').textContent = `You can follow this order any time in My orders. For your privacy, your model file is deleted ${SITE.KEEP_FILES_DAYS} days after your order is delivered.`;
   $('orderView').style.display='none'; document.querySelector('.intro').style.display='none';
   $('confirm').classList.add('show'); scrollTo({top:0,behavior:'smooth'});
   try { localStorage.setItem('lastOrder', JSON.stringify({id, link, at:Date.now()})); } catch {}
@@ -569,9 +606,113 @@ $('copyLink').onclick = async () => {
   try { await navigator.clipboard.writeText($('trackLink').value); $('copyLink').textContent = 'Copied'; }
   catch { $('trackLink').select(); }
 };
-$('again').onclick=()=>location.reload();
+$('again').onclick=()=>location.href='test.html';
 
-loadSettings();
+/* ---------- Account bar ---------- */
+function afterSignIn(){
+  const s = MK.session, p = MK.profile || {};
+  $('acctOut').hidden = !!s; $('acctIn').hidden = !s;
+  $('navAccount').textContent = s ? 'My orders' : 'Sign in';
+  if (s){
+    $('acctEmail').textContent = p.email || s.user.email;
+    if (!$('name').value) $('name').value = p.name || '';
+    if (!$('phone').value) $('phone').value = p.phone || '';
+  }
+  update();
+}
+MK.onChange(afterSignIn);
+$('signinNow').onclick = () => MK.open('signin', { onDone: afterSignIn });
+$('signOut').onclick = async () => { $('name').value=''; $('phone').value=''; await MK.signOut(); };
+$('navAccount').onclick = e => { if (!MK.session){ e.preventDefault(); MK.open('signin', { onDone: () => location.href='account.html' }); } };
+
+/* ---------- Keep the model while the customer confirms their email ----------
+   Saved in this browser only (IndexedDB), cleared once the order is placed. */
+const DRAFT_KEY = 'mk-draft';
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('makerkraft', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function kv(op, val){ try { const db = await idb(); return await new Promise((res, rej) => {
+  const tx = db.transaction('kv', op==='get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv');
+  const r = op==='get' ? st.get(DRAFT_KEY) : op==='put' ? st.put(val, DRAFT_KEY) : st.delete(DRAFT_KEY);
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); } catch (e) { console.warn('draft', e); return null; } }
+async function saveDraft(){
+  if (!state.positions) return;
+  await kv('put', { at: Date.now(), blob: state.file || toSTL(state.positions), fileName: state.fileName,
+    scale: state.scale, mat: state.mat.id, colour: state.color && state.color.name, infill: state.infill, qty: state.qty,
+    del: state.del.name, notes: $('notes').value, existingPath: state.existingPath, reorderOf: state.reorderOf });
+}
+function clearDraft(){ kv('delete'); }
+MK.onSignupPending = () => {};   // tells the sign-up box to say "your order will be waiting"
+MK.returnTo = SITE.SITE_URL + '/test.html?resume=1';
+
+/* Apply saved or reordered settings to the page */
+function applySettings(o){
+  const m = MATERIALS.find(x => x.id === o.mat); if (m) state.mat = m;
+  [...$('materials').children].forEach((b,i) => b.setAttribute('aria-pressed', MATERIALS[i] === state.mat));
+  renderColours();
+  const c = COLOURS.find(x => x.material_id === state.mat.id && x.name === o.colour);
+  if (c){ state.color = c; [...$('colors').children].forEach(b => b.setAttribute('aria-pressed', b.title === c.name)); }
+  const d = DELIVERY.find(x => x.name === o.del); if (d) state.del = d;
+  [...$('delivery').children].forEach((b,i) => b.setAttribute('aria-pressed', DELIVERY[i] === state.del));
+  state.infill = o.infill ?? state.infill; $('infill').value = state.infill;
+  setQty(o.qty ?? state.qty);
+  if (o.notes != null) $('notes').value = o.notes;
+  const missing = [m ? '' : `${o.mat} is not available right now`, (o.colour && !c) ? `${o.colour} ${state.mat.id} is out of stock` : '',
+                   d ? '' : `delivery option "${o.del}" has changed`].filter(Boolean);
+  update();
+  return missing;
+}
+function showBanner(html){ $('banner').innerHTML = `<div>${html}</div>`; $('banner').classList.add('show'); }
+
+async function resumeDraft(){
+  const d = await kv('get');
+  if (!d || Date.now() - d.at > 3*24*3600*1000){ if (d) clearDraft(); return false; }
+  const file = new File([d.blob], d.fileName || 'model.stl');
+  const buf = await file.arrayBuffer();
+  const p = /\.obj$/i.test(file.name) ? parseOBJ(buf) : parseSTL(buf);
+  if (!p.length) return false;
+  setModel(d.existingPath ? null : file, d.fileName, p, d.existingPath);
+  state.reorderOf = d.reorderOf || null;
+  if (d.scale !== 1){ state.scale = d.scale; remeasure(); }
+  const missing = applySettings(d);
+  showBanner(`<b>Welcome back — your order is still here.</b> ${MK.session ? 'Check your details and tap <b>Request final quote</b>.' : 'Sign in to send it.'}${missing.length ? '<br>Note: ' + esc(missing.join('; ')) + '.' : ''}`);
+  return true;
+}
+
+async function startReorder(id){
+  if (!MK.session){ MK.open('signin', { note:`Sign in to order ${id} again.`, onDone: () => startReorder(id) }); return; }
+  const { data, error } = await sb.rpc('my_orders');
+  const o = !error && (data || []).find(x => x.id === id);
+  if (!o){ showBanner(`We couldn't find order ${esc(id)} in your account.`); return; }
+  state.reorderOf = o.id;
+  const settings = { mat:o.material, colour:o.colour, infill:o.infill, qty:o.qty, del:o.delivery, notes:'' };
+  if (o.file_available){
+    const dl = await sb.storage.from('stl-uploads').download(o.file_path);
+    if (!dl.error){
+      const buf = await dl.data.arrayBuffer();
+      const p = /\.obj$/i.test(o.file_name || '') ? parseOBJ(buf) : parseSTL(buf);
+      if (p.length){
+        setModel(null, o.file_name || 'model.stl', p, o.file_path);
+        state.reorderOf = o.id;
+        const missing = applySettings(settings);
+        showBanner(`<b>Ordering ${esc(o.id)} again</b> with the same model and settings, at today's prices. Change anything you like, then tap <b>Request final quote</b>.${missing.length ? '<br>Note: ' + esc(missing.join('; ')) + '.' : ''}`);
+        return;
+      }
+    }
+  }
+  applySettings(settings);
+  showBanner(`<b>Ordering ${esc(o.id)} again.</b> We've copied your settings, but the model file has been deleted (we keep files ${SITE.KEEP_FILES_DAYS} days after delivery). Please upload <b>${esc(o.file_name || 'the file')}</b> again.`);
+}
+
+/* ---------- Start ---------- */
+(async () => {
+  await Promise.all([loadSettings(), MK.ready]);
+  afterSignIn();
+  if (!PRICING) return;
+  const q = new URLSearchParams(location.search);
+  if (q.get('reorder')) await startReorder(q.get('reorder'));
+  else await resumeDraft();
+  if (q.has('resume') || q.has('reorder')) history.replaceState(null, '', 'test.html');
+})();
 </script>
 </body>
 </html>

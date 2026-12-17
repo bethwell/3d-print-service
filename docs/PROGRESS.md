@@ -40,19 +40,19 @@ Last updated: 16 Dec 2026 (afternoon)
 
 ## Pending (agreed, not started) — 16 Dec 2026
 
-### A. Customer accounts (decided)
-- Anyone can get an estimate without an account. To **place an order and pay**, the customer signs in or creates an account.
-- Sign-in method: **email + password** (same as MiniMakers parent accounts). Confirmation and forgot-password emails.
-- Flow: tap "Place order" → sign-in / create-account box opens on the same page (name, phone, email, password); the model and settings stay, then the order is saved to their account.
-- **My orders** page: every order with status, final price, **Pay** button on quoted orders, **Order again**.
-- **Order again**: copies the settings and the model into a new order priced at today's prices (comes in as Received for checking). Files stay deleted **30 days after delivery** (owner's choice) — after that, Order again copies the settings and asks the customer to upload the file again.
-- Security: each customer sees only their own orders; customer accounts can never open admin.html. Admin order cards show the customer's account.
-- Tracking links (o=…&t=…) keep working, for sending on WhatsApp.
-- Owner step: connect Brevo SMTP to this Supabase project (Authentication › Emails › SMTP), same details as MiniMakers — Supabase's built-in email only allows a couple of emails an hour.
+### A. Customer accounts — BUILT on test.html (17 Dec 2026)
+- Done: estimate without an account; sign in / create account (email + password) when placing an order; model kept while the customer confirms their email; My orders page (`account.html`) with Track and Order again; My details; forgot / change password; admin shows the account on each order. See the maintainer guide, sections 2, 3, 5.1, 5.4, 5.5.
+- Order again reuses the stored model until it is deleted 30 days after delivery, then asks for the file again.
+- **Owner steps still needed before real customers can sign up:**
+  - [ ] Supabase › Authentication › URL Configuration: Site URL `https://bethwell.github.io/3d-print-service`, Redirect URLs `https://bethwell.github.io/3d-print-service/**`
+  - [ ] Supabase › Authentication › Emails › SMTP Settings: connect Brevo (same details as MiniMakers)
+  - [ ] Keep "Allow new users to sign up" and "Confirm email" ON
+  - [ ] Test: create a customer account on test.html with a second email address, confirm it, place an order, check My orders and Order again
+- Later: branded Maker Kraft confirmation / reset email templates.
 
 ### B. Online payment with Nylon Pay (after A)
 - Same design as MiniMakers (`nylonpay-start` + `nylonpay-webhook` Edge Functions, `payments` + `webhook_deliveries` tables, `NYLONPAY_MODE` secret, sandbox first).
-- Pay button on quoted orders (My orders and tracking page). The amount is always read from the order's **final price** in the database, never from the customer's screen; the server checks the order belongs to the signed-in customer. Successful payment → order moves to **Paid** automatically (and `paid_at` set). Use getStatus as a fallback when no webhook arrives.
+- Pay button on quoted orders (My orders, and the tracking page once signed in). The amount is always read from the order's **final price** in the database, never from the customer's screen; the server checks the order belongs to the signed-in customer (`orders.customer_id` = their login). Successful payment → order moves to **Paid** automatically (and `paid_at` set). Use getStatus as a fallback when no webhook arrives.
 - Draft database change (not applied): `docs/drafts/payments-draft.sql` — rework it for accounts before applying.
 - **Keep Maker Kraft's payments separate from MiniMakers in the same Nylon Pay account:** create a separate sandbox API key "Maker Kraft" (Nylon Pay › API Settings, REST API) and attach Maker Kraft's webhook URL to that key (`https://enriaczxbxqggnwepwuj.supabase.co/functions/v1/nylonpay-webhook`). Check how the MiniMakers webhook is set up: if it is a standalone endpoint for "All wallet accounts" it would also receive Maker Kraft's payments — move it onto the MiniMakers API key, or scope each to its own wallet account.
 - Owner steps (Claude never handles keys): paste `NYLONPAY_API_KEY`, `NYLONPAY_API_SECRET`, `NYLONPAY_WEBHOOK_SECRET`, `NYLONPAY_MODE` = `test` into Supabase › Edge Functions › Secrets for project "3D Print Service".
